@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Domain // Picker: the README tiles</title>
+<!-- One tile for each thing the page does, and the strip at the foot. capture_tiles.py photographs them at 2x on a transparent
+     page. Nothing in the windows is made up here:
+       media/screen-*.png      the page itself, photographed by capture_screens.py (a made-up name with a made-up sheet);
+                               the stills are in the system's temporary folder, not in the repository
+       data/facts.json         the counts, read off the page by capture_screens.py
+       data/sample*.csv/.json  the files the page's own CSV and Export buttons wrote, saved by capture_screens.py
+     The little scene at the foot is one moment of the moving picture (hero.js); capture_tiles.py puts it in. -->
+<style>
+  @font-face { font-family: 'Cinzel Decorative'; font-weight: 700; src: url(vendor/fonts/CinzelDecorative-Bold.ttf); }
+  @font-face { font-family: 'DM Mono'; font-weight: 400; src: url(vendor/fonts/DMMono-Regular.ttf); }
+  @font-face { font-family: 'DM Mono'; font-weight: 500; src: url(vendor/fonts/DMMono-Medium.ttf); }
+  :root { --accent: #AEEA00; --hot: #c6f23a; --ink: #f3f7e9; --soft: #bcc6ab; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; width: 1240px; background: #000; color: var(--ink); font: 400 16px/1.6 'DM Mono', monospace; display: grid; gap: 24px; }
+  .tile { position: relative; width: 1200px; height: 400px; overflow: hidden; border-radius: 26px; border: 1.5px solid rgba(174,234,0,.34);
+    background: radial-gradient(620px 300px at var(--gx, 70%) 74%, rgba(174,234,0,.20), transparent 72%), linear-gradient(180deg, #050604 0%, #0b1005 62%, #050704 100%); }
+  .flip { --gx: 30%; }
+  .text { position: absolute; left: 50px; top: 0; bottom: 0; width: 478px; display: flex; flex-direction: column; justify-content: center; z-index: 3; }
+  .flip .text { left: auto; right: 44px; }
+  .no { font-weight: 500; font-size: 14px; line-height: 1; letter-spacing: .20em; color: var(--hot); }
+  .no b { font-weight: 500; color: var(--soft); padding: 0 .15em; }
+  h3 { margin: 16px 0 14px; font: 700 35px/1.10 'Cinzel Decorative', serif; letter-spacing: .01em; color: #fff; text-shadow: 0 0 26px rgba(174,234,0,.55), 0 2px 0 rgba(0,0,0,.5); }
+  h3 em { font-style: normal; color: var(--hot); }
+  p { margin: 0; color: var(--soft); font-size: 15.5px; line-height: 1.58; letter-spacing: -.012em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chips span { font-weight: 500; font-size: 13px; line-height: 1; padding: 8px 11px; border-radius: 7px; color: #eaffb0; background: rgba(174,234,0,.10); border: 1px solid rgba(174,234,0,.55); white-space: nowrap; }
+  .stage { position: absolute; right: 22px; top: 0; bottom: 0; width: 640px; perspective: 1500px; perspective-origin: 50% 45%; z-index: 2; }
+  .flip .stage { right: auto; left: 22px; }
+  .win { position: absolute; left: 40px; top: 11px; width: 560px; border-radius: 12px; overflow: hidden; background: #070905; transform: rotateX(4deg) rotateY(-11deg);
+    box-shadow: 0 0 0 1.5px rgba(198,242,58,.38), 0 44px 50px -22px #000, 0 0 90px -14px rgba(174,234,0,.60); }
+  .flip .win { transform: rotateX(4deg) rotateY(11deg); }
+  .bar { height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: linear-gradient(180deg, #1b2210, #10150a); border-bottom: 1px solid rgba(198,242,58,.20); }
+  .bar i { width: 9px; height: 9px; border-radius: 50%; background: #3a4426; flex: none; }
+  .bar i:first-child { background: var(--accent); box-shadow: 0 0 7px var(--accent); }
+  .bar span { margin-left: 8px; font-weight: 500; font-size: 11.5px; line-height: 1; color: #b9cf8a; white-space: nowrap; }
+  .shot { width: 560px; height: 350px; background-repeat: no-repeat; background-color: #fff; }
+  .art { width: 560px; height: 350px; display: block; background: radial-gradient(circle at 50% 45%, rgba(174,234,0,.10), transparent 65%), #070905; }
+  .win::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255,255,255,.07), transparent 32%); pointer-events: none; }
+  .foot { position: relative; width: 1200px; height: 190px; overflow: hidden; border-radius: 26px; border: 1.5px solid rgba(174,234,0,.34);
+    background: radial-gradient(520px 170px at 24% 82%, rgba(174,234,0,.24), transparent 72%), linear-gradient(180deg, #050604 0%, #0b1005 70%, #050704 100%); }
+  .foot img { position: absolute; left: 60px; top: 14px; height: 162px; z-index: 2; }
+  .foot div { position: absolute; left: 486px; right: 40px; top: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; }
+  .foot strong { font: 700 32px/1 'Cinzel Decorative', serif; letter-spacing: .03em; color: #fff; text-shadow: 0 0 24px rgba(174,234,0,.65); white-space: nowrap; }
+  .foot strong em { font-style: normal; color: var(--hot); padding: 0 .1em; }
+  .foot small { margin-top: 17px; font-weight: 500; font-size: 13px; line-height: 1; letter-spacing: .15em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+  .foot small em { font-style: normal; color: var(--hot); padding: 0 .35em; }
+</style>
+</head>
+<body>
+<div id="tiles" style="display: grid; gap: 24px"></div>
+<section class="foot" id="foot">
+  <img id="cut" alt="">
+  <div><strong>Domain<em>//</em>Picker</strong><small>Ringmast4r<em>·</em>one name<em>·</em>every ending</small></div>
+</section>
+
+<script>
+const T = { mono: "font-family:'DM Mono','Microsoft YaHei','Malgun Gothic',monospace;font-weight:400", bold: "font-family:'DM Mono',monospace;font-weight:500" };
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const num = n => Number(n).toLocaleString('en-US');
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+
+// Drawn pictures (480 x 300 SVG units) for the parts that are not one screen. F = data/facts.json (counts read off the page),
+// D = the files the page's own buttons wrote.
+const ART = {
+  kinds: (F) => {
+    const rows = [['new gTLD', F.kinds['new']], ['brand gTLD', F.kinds.brand], ['ccTLD', F.kinds.cc], ['IDN ccTLD', F.kinds['idn-cc']],
+                  ['sponsored gTLD', F.kinds.sponsored], ['legacy gTLD', F.kinds.legacy], ['infrastructure', F.kinds.infrastructure]];
+    const max = Math.max(...rows.map(r => r[1]));
+    return `<text x="26" y="36" font-size="11.5" fill="#c6f23a" style="${T.bold}">IANA ROOT ZONE ${esc(F.root.version)} · ${num(F.root.total)} TLDS BY KIND</text>
+      ${rows.map(([k, n], i) => `
+        <text x="26" y="${72 + i * 30}" font-size="12.5" fill="#f3f7e9" style="${T.mono}">${k}</text>
+        <rect x="150" y="${61 + i * 30}" width="${Math.max(3, n / max * 236)}" height="14" rx="3" fill="${i === 2 || i === 3 ? '#aeea00' : '#e9ecdf'}"/>
+        <text x="${150 + Math.max(3, n / max * 236) + 10}" y="${73 + i * 30}" font-size="14" fill="#fff" style="${T.bold}">${num(n)}</text>`).join('')}
+      <text x="26" y="282" font-size="10.8" fill="#9aa38a" style="${T.mono}">${F.filters} filters in the menu · ${F.root.idn} internationalised · ${F.root.retired} flagged retired</text>`;
+  },
+  csv: (F, D) => {
+    const lines = D.csv.split(/\r?\n/);
+    const marked = lines.slice(1).filter(l => /,(available|taken),/.test(l)).slice(0, 5);
+    const root = D.rootcsv.replace(/^﻿/, '').split(/\r?\n/);
+    const idn = ['xn--fiqs8s', 'xn--p1ai', 'xn--3e0b707e'].map(a => root.find(l => l.split(',')[1] === a)).filter(Boolean);   // .中国 .рф .한국
+    const tail = l => '…' + l.split(',').slice(2).join(',');
+    return `<text x="22" y="32" font-size="11.5" fill="#c6f23a" style="${T.bold}">DOMAIN-PICKER-QUILLMOTH.CSV · ${num(lines.length - 1)} ROWS</text>
+      <text x="22" y="54" font-size="10.8" fill="#9aa38a" style="${T.mono}">${esc(lines[0])}</text>
+      ${marked.map((l, i) => `<text x="22" y="${72 + i * 17}" font-size="10.8" fill="#f3f7e9" style="${T.mono}">${esc(clip(l, 62))}</text>`).join('')}
+      <text x="22" y="176" font-size="11.5" fill="#c6f23a" style="${T.bold}">DOMAIN-PICKER-QUILLMOTH-IANA-ROOT.CSV · ${num(root.length - 1)} ROWS</text>
+      <text x="22" y="198" font-size="10.8" fill="#9aa38a" style="${T.mono}">${esc(tail(root[0]))}</text>
+      ${idn.map((l, i) => `<text x="22" y="${216 + i * 17}" font-size="10.8" fill="#f3f7e9" style="${T.mono}">${esc(clip(tail(l), 62))}</text>`).join('')}
+      <text x="22" y="282" font-size="10.8" fill="#9aa38a" style="${T.mono}">The root file adds two Unicode columns and a byte-order mark.</text>`;
+  },
+  backup: (F, D) => {
+    const lines = D.backup.split(/\r?\n/).slice(0, 12);
+    const sheet = JSON.parse(D.backup).names;
+    const names = Object.keys(sheet), marks = names.reduce((n, k) => n + Object.keys(sheet[k]).length, 0);
+    return `<text x="22" y="32" font-size="11.5" fill="#c6f23a" style="${T.bold}">DOMAIN-PICKER-BACKUP.JSON</text>
+      ${lines.map((l, i) => `<text x="22" y="${56 + i * 17}" font-size="11" fill="${/"(names|quillmoth)"/.test(l) ? '#c6f23a' : '#f3f7e9'}" style="${T.mono}" xml:space="preserve">${esc(l)}</text>`).join('')}
+      <text x="22" y="${56 + 12 * 17}" font-size="11" fill="#9aa38a" style="${T.mono}" xml:space="preserve">        …</text>
+      <rect x="232" y="52" width="228" height="150" rx="10" fill="rgba(174,234,0,.07)" stroke="rgba(174,234,0,.5)"/>
+      <text x="248" y="78" font-size="10.5" fill="#9aa38a" style="${T.bold}">LOCALSTORAGE KEY</text>
+      <text x="248" y="98" font-size="13.5" fill="#fff" style="${T.bold}">domainPicker.v1</text>
+      <text x="248" y="128" font-size="10.5" fill="#9aa38a" style="${T.bold}">IN THIS BACKUP</text>
+      <text x="248" y="148" font-size="11.5" fill="#fff" style="${T.bold}">${names.length} name · ${marks} marked endings</text>
+      <text x="248" y="170" font-size="10.8" fill="#d5dcc6" style="${T.mono}">s: a = available, t = taken</text>
+      <text x="248" y="188" font-size="10.8" fill="#d5dcc6" style="${T.mono}">p: the price as typed</text>`;
+  },
+  onefile: (F) => `
+      <text x="26" y="36" font-size="11.5" fill="#c6f23a" style="${T.bold}">INDEX.HTML · THE WHOLE TOOL</text>
+      <text x="26" y="92" font-size="46" fill="#c6f23a" style="${T.bold}">${num(F.index_html_bytes)}</text>
+      <text x="${26 + String(num(F.index_html_bytes)).length * 27.6 + 12}" y="92" font-size="15" fill="#fff" style="${T.mono}">bytes</text>
+      ${[['0', 'libraries or frameworks'], ['0', 'build steps'], ['0', 'requests to any other address *']].map(([n, w], i) => `
+        <text x="26" y="${134 + i * 30}" font-size="22" fill="#fff" style="${T.bold}">${n}</text>
+        <text x="52" y="${132 + i * 30}" font-size="13.5" fill="#f3f7e9" style="${T.mono}">${w}</text>`).join('')}
+      <text x="26" y="232" font-size="11.5" fill="#c6f23a" style="${T.bold}">INSIDE THE FILE</text>
+      <text x="26" y="252" font-size="11.5" fill="#d5dcc6" style="${T.mono}">${num(F.registrar.total)} registrar endings · ${num(F.root.total)} root TLDs, kind and script</text>
+      <text x="26" y="270" font-size="11.5" fill="#d5dcc6" style="${T.mono}">the styles · the script · nothing else</text>
+      <text x="26" y="290" font-size="10" fill="#9aa38a" style="${T.mono}">* counted while these pictures were taken</text>`,
+};
+
+// crop: [x, y, w] of the 960 x 600 still shown in the 560 x 350 window (height = w * 0.625)
+const FEATURES = [
+  { id: 'walk', shot: 'sheet', crop: [0, 0, 960], bar: 'index.html', name: 'One name, <em>every</em> ending', tag: 'the_worksheet',
+    line: 'Type a name once and it stands in front of all 422 endings a registrar sells: 376 generic ones, 14 country codes and 32 second-level ones such as .co.uk. Each name keeps its own sheet.',
+    chips: ['422 endings', '376 gTLD', '14 ccTLD', '32 second-level'] },
+  { id: 'mark', shot: 'marks', crop: [0, 22, 800], bar: 'available · taken · priced', name: 'Available, taken, <em>priced</em>', tag: 'marks',
+    line: 'Two buttons and a price box on every row. An available ending turns bold behind a black bar, a taken one is struck through, and the counts above the table keep the score.',
+    chips: ['Avail · Taken', 'a price per row', 'live counts'] },
+  { id: 'shortlist', shot: 'shortlist', crop: [0, 125, 760], bar: 'status: avail · sort: price', name: 'Down to the <em>shortlist</em>', tag: 'filter_and_sort',
+    line: 'Show only what is unchecked, available, taken or priced, narrow the list by typing part of an ending, and sort by name, price or status. The cheapest available ending is two clicks away.',
+    chips: ['5 status views', 'text filter', 'sort by price'] },
+  { id: 'second', shot: 'second', crop: [0, 125, 760], bar: 'type: 2nd-level only', name: 'Second-level endings <em>count</em>', tag: 'registrar_list',
+    line: 'The default list is what can really be bought, so it carries the second-level registrations a root list never shows: .co.uk, .com.ai, .org.nz, the Canadian provinces.',
+    chips: ['32 second-level', '15 under .ca', 'a switch per type'] },
+  { id: 'root', shot: 'root', crop: [0, 0, 960], bar: 'All TLDs (IANA root)', name: 'All <em>1,435</em> in the IANA root', tag: 'all_tlds',
+    line: 'One switch trades the registrar list for every top-level domain in the IANA root zone: 309 country codes and 1,126 others. The eight special-use names are named in the note, not listed as rows.',
+    chips: ['1,435 TLDs', '309 country code', 'root zone 2026112402'] },
+  { id: 'idn', shot: 'idn', crop: [0, 0, 620], bar: 'kind: IDN (xn--), all (151)', name: '151 in their <em>own script</em>', tag: 'internationalised',
+    line: 'Internationalised endings are shown the way they are written, with the xn-- form beside. Click either one to copy it; the registrar link uses the xn-- form.',
+    chips: ['151 IDN', '61 country code', '90 generic'] },
+  { id: 'kinds', bar: 'kind filter', name: 'Seven kinds, twelve <em>filters</em>', tag: 'kind_filter',
+    line: 'In the root view every ending carries its kind from the IANA and ICANN data: new, brand, sponsored and legacy generic ones, the infrastructure one, and country codes in ASCII or their own script.',
+    chips: ['738 new', '366 brand', '309 country code', '7 retired'] },
+  { id: 'check', shot: 'copy', crop: [0, 0, 960], bar: 'click a domain', name: 'Copy it, or check it at the <em>registrar</em>', tag: 'per_row',
+    line: 'Click a domain and it is on the clipboard. The check link on a row opens that exact name in a Porkbun search in a new tab. The page looks nothing up itself.',
+    chips: ['click to copy', 'check: a new tab', 'no lookups'] },
+  { id: 'csv', bar: 'CSV', name: 'A CSV for the name on <em>screen</em>', tag: 'csv',
+    line: 'Every ending with its type, status and price. The root view writes its own file with the Unicode forms in two more columns and a byte-order mark, so a spreadsheet shows every script.',
+    chips: ['domain-picker-<name>.csv', 'UTF-8 with BOM'] },
+  { id: 'backup', bar: 'Export · Import', name: 'Kept in the browser, backed up as <em>JSON</em>', tag: 'storage',
+    line: "Every name's sheet lives in the browser's local storage and comes back when the name is typed again. Export writes all of them to one JSON file; Import restores it.",
+    chips: ['one sheet per name', 'Export · Import', 'no account'] },
+  { id: 'onefile', bar: 'index.html', name: 'One file, nothing to <em>build</em>', tag: 'one_file',
+    line: 'The whole tool is one HTML file with its lists, styles and script inside. No framework, no build step, no server side: open it from a disk or serve it from anywhere.',
+    chips: ['one HTML file', '0 dependencies', 'opens from disk'] },
+];
+const N = n => String(n).padStart(2, '0');
+function bg(name, [x, y, w]) {
+  const k = 560 / w;
+  return `background-image:url(media/screen-${name}.png);background-size:${960 * k}px auto;background-position:${-x * k}px ${-y * k}px`;
+}
+// tiles whose text does not fit: capture_tiles.py stops if there are any
+window.tooBig = () => [...document.querySelectorAll('.tile')].filter(t => {
+  const box = t.querySelector('.text'), kids = [...box.children];
+  const h = kids.reduce((n, k) => n + k.getBoundingClientRect().height + parseFloat(getComputedStyle(k).marginTop) + parseFloat(getComputedStyle(k).marginBottom), 0);
+  return h > 372 || box.scrollWidth > box.clientWidth + 1;
+}).map(t => t.id);
+async function build() {
+  const text = async u => (await fetch(u)).text();
+  const F = JSON.parse(await text('data/facts.json'));
+  const D = { csv: await text('data/sample.csv'), rootcsv: await text('data/sample-root.csv'), backup: await text('data/sample-backup.json') };
+  const box = document.getElementById('tiles');
+  FEATURES.forEach((f, i) => {
+    const t = document.createElement('section');
+    t.className = 'tile' + (i % 2 ? ' flip' : ''); t.id = `tile-${f.id}`;
+    const pic = f.shot ? `<div class="shot" style="${bg(f.shot, f.crop)}"></div>`
+      : `<svg class="art" viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">${ART[f.id](F, D)}</svg>`;
+    t.innerHTML = `<div class="text"><div class="no">${N(i + 1)} <b>//</b> ${f.tag}</div><h3>${f.name}</h3><p>${f.line}</p>
+      <div class="chips">${f.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></div>
+      <div class="stage"><div class="win"><div class="bar"><i></i><i></i><i></i><span>${esc(f.bar)}</span></div>${pic}</div></div>`;
+    box.appendChild(t);
+  });
+  // wait for every window picture (CSS backgrounds) before saying ready
+  const urls = [...new Set(FEATURES.filter(f => f.shot).map(f => f.shot))].map(n => `media/screen-${n}.png`);
+  await Promise.all(urls.map(u => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = u; })));
+  document.body.dataset.ready = '1';
+}
+document.fonts.load("700 35px 'Cinzel Decorative'").then(() => document.fonts.load("500 13px 'DM Mono'")).then(() => document.fonts.load("400 13px 'DM Mono'"))
+  .then(() => document.fonts.ready).then(build).catch(e => { document.body.dataset.error = String(e && e.stack || e); });
+</script>
+</body>
+</html>

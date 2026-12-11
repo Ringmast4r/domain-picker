@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMAIN // PICKER</title>
+<meta name="description" content="Walk one name across all 422 domain endings — gTLDs, ccTLDs and 32 second-level ones. Mark each available, taken or priced, then export.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+:root{--line:#e4e4e4;--mut:#8a8a8a}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#000}
+body{font:14px/1.5 -apple-system,"Segoe UI",system-ui,Helvetica,Arial,sans-serif}
+.mono{font-family:ui-monospace,Consolas,"Cascadia Mono",Menlo,monospace}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:22px 28px 14px;border-bottom:2px solid #000}
+h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.14em}
+.meta{color:var(--mut);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line)}
+input[type=text]{border:1px solid #000;background:#fff;color:#000;font:inherit;padding:8px 10px;border-radius:0;outline-offset:2px}
+#nameIn{width:240px;font-size:16px;font-weight:700;letter-spacing:.02em}
+#searchIn{width:180px}
+button{border:1px solid #000;background:#fff;color:#000;font:inherit;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;cursor:pointer;border-radius:0}
+button:hover{background:#f2f2f2}
+button.on{background:#000;color:#fff}
+select{border:1px solid #000;background:#fff;color:#000;font:inherit;font-size:12px;padding:8px;border-radius:0}
+.seg{display:flex}
+.seg button{border-left-width:0}
+.seg button:first-child{border-left-width:1px}
+.spacer{flex:1}
+.stats{display:flex;flex-wrap:wrap;gap:22px;padding:10px 28px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#555}
+.stats b{color:#000;font-size:14px;margin-right:5px}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;background:#fff;text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#666;padding:9px 10px;border-bottom:1px solid #000;z-index:2}
+th:first-child,td:first-child{padding-left:28px}
+th:last-child,td:last-child{padding-right:28px}
+td{padding:5px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:#fafafa}
+td.dom{cursor:copy;font-size:14px}
+tr.avail{box-shadow:inset 4px 0 0 #000}
+tr.avail td.dom{font-weight:700}
+tr.taken td.dom{color:#b5b5b5;text-decoration:line-through}
+td.ty{color:var(--mut);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.sb{padding:4px 9px;font-size:10px}
+.sb+.sb{margin-left:-1px}
+input.price{width:90px;border:1px solid var(--line);padding:4px 8px;font-size:13px}
+input.price:focus{border-color:#000}
+input.price.set{border-color:#000;font-weight:700}
+td.chk a{color:#000;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid #000}
+td.chk a:hover{background:#000;color:#fff}
+#toast{position:fixed;right:20px;bottom:20px;background:#000;color:#fff;font-size:12px;letter-spacing:.06em;padding:9px 14px;opacity:0;pointer-events:none;transition:opacity .18s}
+#toast.show{opacity:1}
+[hidden]{display:none!important}
+td.dom .alab{color:var(--mut);font-size:11px;margin-left:10px}
+.note{padding:9px 28px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.04em;color:#555}
+.note b{color:#000}
+@media (max-width:760px){
+  th:first-child,td:first-child{padding-left:12px}
+  th:last-child,td:last-child{padding-right:12px}
+  header,.controls,.stats,.note{padding-left:12px;padding-right:12px}
+}
+</style>
+  <!-- Social preview. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DOMAIN // PICKER">
+  <meta property="og:description" content="Walk one name across all 422 domain endings — gTLDs, ccTLDs and 32 second-level ones. Mark each available, taken or priced, then export.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="DOMAIN // PICKER">
+  <meta name="twitter:description" content="Walk one name across all 422 domain endings — gTLDs, ccTLDs and 32 second-level ones. Mark each available, taken or priced, then export.">
+</head>
+<body>
+
+<header>
+  <h1>DOMAIN // PICKER</h1>
+  <div class="meta">
+    <span id="countMeta"></span> TLDs &middot; saved in this browser &middot; export often
+  </div>
+</header>
+
+<section class="controls">
+  <input id="nameIn" type="text" placeholder="name to check" list="nameList" autocomplete="off" spellcheck="false">
+  <datalist id="nameList"></datalist>
+  <input id="searchIn" type="text" placeholder="filter tlds" autocomplete="off" spellcheck="false">
+  <div class="seg" id="listSeg">
+    <button data-l="reg" class="on" title="Your registrar's list (the default view)">Registrar list</button>
+    <button data-l="root" title="Every TLD in the IANA root zone, internationalised ones included">All TLDs (IANA root)</button>
+  </div>
+  <div class="seg" id="statusSeg">
+    <button data-f="all" class="on">All</button>
+    <button data-f="un">Unchecked</button>
+    <button data-f="a">Avail</button>
+    <button data-f="t">Taken</button>
+    <button data-f="p">Priced</button>
+  </div>
+  <div class="seg" id="typeSeg">
+    <button data-t="g" class="on">gTLD</button>
+    <button data-t="cc" class="on">ccTLD</button>
+    <button data-t="sld" class="on">2nd-level</button>
+  </div>
+  <select id="kindSel" title="Filter the IANA root list by kind" hidden></select>
+  <select id="sortSel">
+    <option value="alpha">Sort: A to Z</option>
+    <option value="price">Sort: Price</option>
+    <option value="status">Sort: Status</option>
+  </select>
+  <span class="spacer"></span>
+  <button id="csvBtn" title="Download worksheet for the current name as CSV">CSV</button>
+  <button id="jsonBtn" title="Download ALL saved data as JSON backup">Export</button>
+  <button id="importBtn" title="Restore from a JSON backup">Import</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</section>
+
+<section class="stats" id="stats"></section>
+<section class="note" id="rootNote" hidden></section>
+
+<table>
+  <thead><tr><th>Domain</th><th>Type</th><th>Status</th><th>Price</th><th></th></tr></thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+const TLDS = [
+"ab.ca","ac","academy","accountant","accountants","actor","adult","agency","ai","airforce",
+"apartments","app","army","associates","attorney","auction","audio",
+"baby","band","bar","bargains","bc.ca","beer","bet","bid","bike","bingo","biz","black","blog",
+"blue","boo","boston","boutique","broker","build","builders","business",
+"ca","cab","cafe","cam","camera","camp","capital","cards","care","careers","casa","cash","casino",
+"catering","cc","center","ceo","charity","chat","cheap","christmas","church","city","claims",
+"cleaning","clinic","clothing","cloud","club","co","co.nz","co.uk","coach","codes","coffee",
+"college","com","com.ai","com.co","com.mx","community","company","compare","computer","condos",
+"construction","consulting","contact","contractors","cooking","cool","coupons","credit",
+"creditcard","cricket","cruises",
+"dad","dance","date","dating","day","dealer","deals","degree","delivery","democrat","dental",
+"dentist","design","dev","diamonds","diet","digital","direct","directory","discount","doctor",
+"dog","domains","download",
+"education","email","energy","engineer","engineering","enterprises","equipment","esq","estate",
+"events","exchange","expert","exposed","express",
+"fail","faith","family","fan","fans","farm","fashion","feedback","finance","financial","fish",
+"fishing","fit","fitness","flights","florist","flowers","fm","foo","football","forex","forsale",
+"forum","foundation","fun","fund","furniture","futbol","fyi",
+"gallery","game","games","garden","geek.nz","gifts","gives","giving","glass","global","gmbh",
+"gold","golf","graphics","gratis","green","gripe","group","guide","guitars","guru",
+"haus","health","healthcare","help","hockey","holdings","holiday","horse","hospital","host",
+"hosting","house","how",
+"icu","immo","immobilien","inc","industries","info","ing","ink","institute","insure",
+"international","investments","io","irish",
+"jetzt","jewelry",
+"kaufen","kim","kitchen",
+"land","lawyer","lease","legal","lgbt","life","lighting","limited","limo","link","live","loan",
+"loans","lol","love","ltd","luxe",
+"maison","management","market","marketing","markets","mb.ca","mba","me","me.uk","media","meme",
+"memorial","men","miami","mobi","moda","mom","money","monster","mortgage","mov","movie","mx",
+"navy","nb.ca","net","net.ai","net.co","net.nz","net.uk","network","new","news","nexus","ngo",
+"ninja","nl.ca","nom.co","ns.ca","nt.ca","nu.ca","nz",
+"observer","off.ai","on.ca","ong","online","org","org.ai","org.mx","org.nz","org.uk","organic",
+"page","partners","parts","party","pe.ca","pet","phd","photography","photos","pics","pictures",
+"pink","pizza","place","plumbing","plus","porn","press","pro","productions","prof","promo",
+"properties","protection","pub",
+"qc.ca",
+"racing","realty","recipes","red","rehab","reise","reisen","rent","rentals","repair","report",
+"republican","rest","restaurant","review","reviews","rip","rocks","rodeo","rsvp","run",
+"sale","salon","sarl","school","schule","science","security","select","services","sex","sh",
+"shoes","shop","shopping","show","singles","site","sk.ca","ski","soccer","social","software",
+"solar","solutions","soy","space","storage","store","stream","studio","style","supplies",
+"supply","support","surf","surgery","systems",
+"tax","taxi","team","tech","technology","tennis","theater","theatre","tienda","tips","tires",
+"today","tools","toronto.on.ca","tours","town","toys","trade","trading","training","travel","tv",
+"uk","university","uno","us",
+"vacations","ventures","vet","viajes","video","villas","vin","vip","vision","vodka","voyage",
+"watch","webcam","website","wedding","wiki","win","wine","work","works","world","wtf",
+"xxx","xyz",
+"yk.ca","yoga","yt.ca",
+"zone"
+];
+
+/* IANA-ROOT:BEGIN - written by "Domain Picker.embed-root.py"; re-run it to refresh, never edit by hand.
+   Sources: IANA root zone list version 2026112402 + IANA/ICANN TLD data of 2026-11-26T03:16:48Z.
+   Row: [A-label, U-label when it differs, kind, country for IDN ccTLDs, 1 = retired] */
+const ROOT_META = {"version":"2026112402","updated":"Nov 25, 2026","tld_data":"2026-11-26T03:16:48Z","special":["alt","example","internal","invalid","local","localhost","onion","test"]};
+const ROOT_TLDS = [
+["aaa","","brand"],
+["aarp","","brand"],
+["abb","","brand"],
+["abbott","","brand"],
+["abbvie","","brand"],
+["abc","","brand"],
+["able","","new"],
+["abogado","","new"],
+["abudhabi","","new"],
+["ac","","cc"],
+["academy","","new"],
+["accenture","","brand"],
+["accountant","","new"],
+["accountants","","new"],
+["aco","","brand"],
+["actor","","new"],
+["ad","","cc"],
+["ads","","new"],
+["adult","","new"],
+["ae","","cc"],
+["aeg","","brand"],
+["aero","","sponsored"],
+["aetna","","brand"],
+["af","","cc"],
+["afl","","brand"],
+["africa","","new"],
+["ag","","cc"],
+["agakhan","","new"],
+["agency","","new"],
+["ai","","cc"],
+["aig","","brand"],
+["airbus","","brand"],
+["airforce","","new"],
+["airtel","","brand"],
+["akdn","","new"],
+["al","","cc"],
+["alibaba","","brand"],
+["alipay","","brand"],
+["allfinanz","","new"],
+["allstate","","brand"],
+["ally","","brand"],
+["alsace","","new"],
+["alstom","","brand"],
+["am","","cc"],
+["amazon","","brand"],
+["americanexpress","","brand"],
+["americanfamily","","brand"],
+["amex","","brand"],
+["amfam","","brand"],
+["amica","","brand"],
+["amsterdam","","new"],
+["analytics","","new"],
+["android","","brand"],
+["anquan","","new"],
+["anz","","brand"],
+["ao","","cc"],
+["aol","","brand"],
+["apartments","","new"],
+["app","","new"],
+["apple","","brand"],
+["aq","","cc"],
+["aquarelle","","brand"],
+["ar","","cc"],
+["arab","","new"],
+["aramco","","new"],
+["archi","","new"],
+["army","","new"],
+["arpa","","infrastructure"],
+["art","","new"],
+["arte","","brand"],
+["as","","cc"],
+["asda","","brand"],
+["asia","","sponsored"],
+["associates","","new"],
+["at","","cc"],
+["athleta","","brand"],
+["attorney","","new"],
+["au","","cc"],
+["auction","","new"],
+["audi","","brand"],
+["audible","","brand"],
+["audio","","new"],
+["auspost","","brand"],
+["author","","new"],
+["auto","","new"],
+["autos","","new"],
+["aw","","cc"],
+["aws","","brand"],
+["ax","","cc"],
+["axa","","brand"],
+["az","","cc"],
+["azure","","brand"],
+["ba","","cc"],
+["baby","","new"],
+["baidu","","new"],
+["banamex","","brand"],
+["band","","new"],
+["bank","","new"],
+["bar","","new"],
+["barcelona","","new"],
+["barclaycard","","brand"],
+["barclays","","brand"],
+["barefoot","","brand"],
+["bargains","","new"],
+["baseball","","new"],
+["basketball","","new"],
+["bauhaus","","brand"],
+["bayern","","new"],
+["bb","","cc"],
+["bbc","","brand"],
+["bbt","","brand"],
+["bbva","","brand"],
+["bcg","","brand"],
+["bcn","","new"],
+["bd","","cc"],
+["be","","cc"],
+["beats","","brand"],
+["beauty","","new"],
+["beer","","new"],
+["berlin","","new"],
+["best","","new"],
+["bestbuy","","brand"],
+["bet","","new"],
+["bf","","cc"],
+["bg","","cc"],
+["bh","","cc"],
+["bharti","","brand"],
+["bi","","cc"],
+["bible","","new"],
+["bid","","new"],
+["bike","","new"],
+["bing","","brand"],
+["bingo","","new"],
+["bio","","new"],
+["biz","","legacy"],
+["bj","","cc"],
+["black","","new"],
+["blackfriday","","new"],
+["blockbuster","","brand"],
+["blog","","new"],
+["bloomberg","","brand"],
+["blue","","new"],
+["bm","","cc"],
+["bms","","brand"],
+["bmw","","brand"],
+["bn","","cc"],
+["bnpparibas","","brand"],
+["bo","","cc"],
+["boats","","new"],
+["boehringer","","brand"],
+["bofa","","brand"],
+["bom","","new"],
+["bond","","new"],
+["boo","","new"],
+["book","","new"],
+["booking","","new"],
+["bosch","","brand"],
+["bostik","","brand"],
+["boston","","new"],
+["bot","","new"],
+["boutique","","new"],
+["box","","new"],
+["br","","cc"],
+["bradesco","","brand"],
+["bridgestone","","brand"],
+["broadway","","new"],
+["broker","","new"],
+["brother","","brand"],
+["brussels","","new"],
+["bs","","cc"],
+["bt","","cc"],
+["build","","new"],
+["builders","","new"],
+["business","","new"],
+["buy","","new"],
+["buzz","","new"],
+["bv","","cc"],
+["bw","","cc"],
+["by","","cc"],
+["bz","","cc"],
+["bzh","","new"],
+["ca","","cc"],
+["cab","","new"],
+["cafe","","new"],
+["cal","","new"],
+["call","","new"],
+["calvinklein","","brand"],
+["cam","","new"],
+["camera","","new"],
+["camp","","new"],
+["canon","","brand"],
+["capetown","","new"],
+["capital","","new"],
+["capitalone","","brand"],
+["car","","new"],
+["caravan","","brand"],
+["cards","","new"],
+["care","","new"],
+["career","","new"],
+["careers","","new"],
+["cars","","new"],
+["casa","","new"],
+["case","","brand"],
+["cash","","new"],
+["casino","","new"],
+["cat","","sponsored"],
+["catering","","new"],
+["catholic","","new"],
+["cba","","brand"],
+["cbn","","brand"],
+["cbre","","brand"],
+["cc","","cc"],
+["cd","","cc"],
+["center","","new"],
+["ceo","","new"],
+["cern","","brand"],
+["cf","","cc"],
+["cfa","","brand"],
+["cfd","","new"],
+["cg","","cc"],
+["ch","","cc"],
+["chanel","","brand"],
+["channel","","new"],
+["charity","","new"],
+["chase","","brand"],
+["chat","","new"],
+["cheap","","new"],
+["chintai","","brand"],
+["christmas","","new"],
+["chrome","","brand"],
+["church","","new"],
+["ci","","cc"],
+["cipriani","","brand"],
+["circle","","new"],
+["cisco","","brand"],
+["citadel","","brand"],
+["citi","","brand"],
+["citic","","brand"],
+["city","","new"],
+["ck","","cc"],
+["cl","","cc"],
+["claims","","new"],
+["cleaning","","new"],
+["click","","new"],
+["clinic","","new"],
+["clinique","","brand"],
+["clothing","","new"],
+["cloud","","new"],
+["club","","new"],
+["clubmed","","brand"],
+["cm","","cc"],
+["cn","","cc"],
+["co","","cc"],
+["coach","","new"],
+["codes","","new"],
+["coffee","","new"],
+["college","","new"],
+["cologne","","new"],
+["com","","legacy"],
+["commbank","","brand"],
+["community","","new"],
+["company","","new"],
+["compare","","new"],
+["computer","","new"],
+["comsec","","new"],
+["condos","","new"],
+["construction","","new"],
+["consulting","","new"],
+["contact","","new"],
+["contractors","","new"],
+["cooking","","new"],
+["cool","","new"],
+["coop","","sponsored"],
+["corsica","","new"],
+["country","","new"],
+["coupon","","new"],
+["coupons","","new"],
+["courses","","new"],
+["cpa","","new"],
+["cr","","cc"],
+["credit","","new"],
+["creditcard","","new"],
+["creditunion","","new"],
+["cricket","","new"],
+["crown","","brand"],
+["crs","","new"],
+["cruise","","new"],
+["cruises","","new"],
+["cu","","cc"],
+["cuisinella","","brand"],
+["cv","","cc"],
+["cw","","cc"],
+["cx","","cc"],
+["cy","","cc"],
+["cymru","","new"],
+["cyou","","new"],
+["cz","","cc"],
+["dad","","new"],
+["dance","","new"],
+["data","","new"],
+["date","","new"],
+["dating","","new"],
+["datsun","","brand"],
+["day","","new"],
+["dclk","","new"],
+["dds","","new"],
+["de","","cc"],
+["deal","","new"],
+["dealer","","new"],
+["deals","","new"],
+["degree","","new"],
+["delivery","","new"],
+["dell","","brand"],
+["deloitte","","brand"],
+["delta","","brand"],
+["democrat","","new"],
+["dental","","new"],
+["dentist","","new"],
+["desi","","new","",1],
+["design","","new"],
+["dev","","new"],
+["dhl","","brand"],
+["diamonds","","new"],
+["diet","","new"],
+["digital","","new"],
+["direct","","new"],
+["directory","","new"],
+["discount","","new"],
+["discover","","brand"],
+["dish","","brand"],
+["diy","","brand"],
+["dj","","cc"],
+["dk","","cc"],
+["dm","","cc"],
+["dnp","","brand"],
+["do","","cc"],
+["docs","","new"],
+["doctor","","new"],
+["dog","","new"],
+["domains","","new"],
+["dot","","new"],
+["download","","new"],
+["drive","","new"],
+["dtv","","new"],
+["dubai","","new"],
+["dupont","","brand"],
+["durban","","new"],
+["dvag","","brand"],
+["dvr","","new"],
+["dz","","cc"],
+["earth","","new"],
+["eat","","new"],
+["ec","","cc"],
+["eco","","new"],
+["edeka","","brand"],
+["edu","","sponsored"],
+["education","","new"],
+["ee","","cc"],
+["eg","","cc"],
+["email","","new"],
+["emerck","","brand"],
+["energy","","new"],
+["engineer","","new"],
+["engineering","","new"],
+["enterprises","","new"],
+["epson","","brand"],
+["equipment","","new"],
+["er","","cc"],
+["ericsson","","brand"],
+["erni","","new"],
+["es","","cc"],
+["esq","","new"],
+["estate","","new"],
+["et","","cc"],
+["eu","","cc"],
+["eurovision","","brand"],
+["eus","","new"],
+["events","","new"],
+["exchange","","new"],
+["expert","","new"],
+["exposed","","new"],
+["express","","new"],
+["extraspace","","brand"],
+["fage","","brand"],
+["fail","","new"],
+["fairwinds","","brand"],
+["faith","","new"],
+["family","","new"],
+["fan","","new"],
+["fans","","new"],
+["farm","","new"],
+["farmers","","brand"],
+["fashion","","new"],
+["fast","","new"],
+["fedex","","brand"],
+["feedback","","new"],
+["ferrari","","brand"],
+["ferrero","","brand"],
+["fi","","cc"],
+["fidelity","","brand"],
+["fido","","brand"],
+["film","","new"],
+["final","","new"],
+["finance","","new"],
+["financial","","new"],
+["fire","","brand"],
+["firestone","","brand"],
+["firmdale","","new"],
+["fish","","new"],
+["fishing","","new"],
+["fit","","new"],
+["fitness","","new"],
+["fj","","cc"],
+["fk","","cc"],
+["flickr","","brand"],
+["flights","","new"],
+["flir","","brand"],
+["florist","","new"],
+["flowers","","new"],
+["fly","","new"],
+["fm","","cc"],
+["fo","","cc"],
+["foo","","new"],
+["food","","brand"],
+["football","","new"],
+["ford","","brand"],
+["forex","","new"],
+["forsale","","new"],
+["forum","","new"],
+["foundation","","new"],
+["fox","","brand"],
+["fr","","cc"],
+["free","","new"],
+["fresenius","","brand"],
+["frl","","new"],
+["frogans","","brand"],
+["frontier","","brand"],
+["ftr","","new"],
+["fujitsu","","brand"],
+["fun","","new"],
+["fund","","new"],
+["furniture","","new"],
+["futbol","","new"],
+["fyi","","new"],
+["ga","","cc"],
+["gal","","new"],
+["gallery","","new"],
+["gallo","","brand"],
+["gallup","","brand"],
+["game","","new"],
+["games","","new"],
+["gap","","brand"],
+["garden","","new"],
+["gay","","new"],
+["gb","","cc"],
+["gbiz","","new"],
+["gd","","cc"],
+["gdn","","new"],
+["ge","","cc"],
+["gea","","brand"],
+["gent","","new"],
+["genting","","brand"],
+["george","","brand"],
+["gf","","cc"],
+["gg","","cc"],
+["ggee","","new"],
+["gh","","cc"],
+["gi","","cc"],
+["gift","","new"],
+["gifts","","new"],
+["gives","","new"],
+["giving","","new"],
+["gl","","cc"],
+["glass","","new"],
+["gle","","new"],
+["global","","new"],
+["globo","","new"],
+["gm","","cc"],
+["gmail","","brand"],
+["gmbh","","new"],
+["gmo","","brand"],
+["gmx","","brand"],
+["gn","","cc"],
+["godaddy","","brand"],
+["gold","","new"],
+["goldpoint","","brand"],
+["golf","","new"],
+["goodyear","","brand"],
+["goog","","new"],
+["google","","brand"],
+["gop","","new"],
+["got","","new"],
+["gov","","sponsored"],
+["gp","","cc"],
+["gq","","cc"],
+["gr","","cc"],
+["grainger","","brand"],
+["graphics","","new"],
+["gratis","","new"],
+["green","","new"],
+["gripe","","new"],
+["grocery","","new"],
+["group","","new"],
+["gs","","cc"],
+["gt","","cc"],
+["gu","","cc"],
+["gucci","","brand"],
+["guge","","new"],
+["guide","","new"],
+["guitars","","new"],
+["guru","","new"],
+["gw","","cc"],
+["gy","","cc"],
+["hair","","new"],
+["hamburg","","new"],
+["hangout","","new"],
+["haus","","new"],
+["hbo","","brand"],
+["hdfc","","brand"],
+["hdfcbank","","brand"],
+["health","","new"],
+["healthcare","","new"],
+["help","","new"],
+["here","","new"],
+["hermes","","brand"],
+["hiphop","","new"],
+["hisamitsu","","brand"],
+["hitachi","","brand"],
+["hiv","","new"],
+["hk","","cc"],
+["hkt","","brand"],
+["hm","","cc"],
+["hn","","cc"],
+["hockey","","new"],
+["holdings","","new"],
+["holiday","","new"],
+["homedepot","","brand"],
+["homegoods","","brand"],
+["homes","","new"],
+["homesense","","brand"],
+["honda","","brand"],
+["horse","","new"],
+["hospital","","new"],
+["host","","new"],
+["hosting","","new"],
+["hot","","new"],
+["hotels","","new"],
+["hotmail","","brand"],
+["house","","new"],
+["how","","new"],
+["hr","","cc"],
+["hsbc","","brand"],
+["ht","","cc"],
+["hu","","cc"],
+["hughes","","brand"],
+["hyatt","","brand"],
+["hyundai","","brand"],
+["ibm","","brand"],
+["icbc","","brand"],
+["ice","","brand"],
+["icu","","new"],
+["id","","cc"],
+["ie","","cc"],
+["ieee","","brand"],
+["ifm","","brand"],
+["ikano","","brand"],
+["il","","cc"],
+["im","","cc"],
+["imamat","","new"],
+["imdb","","brand"],
+["immo","","new"],
+["immobilien","","new"],
+["in","","cc"],
+["inc","","new"],
+["industries","","new"],
+["infiniti","","brand"],
+["info","","legacy"],
+["ing","","new"],
+["ink","","new"],
+["institute","","new"],
+["insurance","","new"],
+["insure","","new"],
+["int","","sponsored"],
+["international","","new"],
+["intuit","","brand"],
+["investments","","new"],
+["io","","cc"],
+["ipiranga","","brand"],
+["iq","","cc"],
+["ir","","cc"],
+["irish","","new"],
+["is","","cc"],
+["ismaili","","new"],
+["ist","","new"],
+["istanbul","","new"],
+["it","","cc"],
+["itau","","brand"],
+["itv","","brand"],
+["jaguar","","brand"],
+["java","","brand"],
+["jcb","","brand"],
+["je","","cc"],
+["jeep","","brand"],
+["jetzt","","new"],
+["jewelry","","new"],
+["jio","","brand"],
+["jll","","brand"],
+["jm","","cc"],
+["jmp","","brand"],
+["jnj","","brand"],
+["jo","","cc"],
+["jobs","","sponsored"],
+["joburg","","new"],
+["jot","","new"],
+["joy","","new"],
+["jp","","cc"],
+["jpmorgan","","brand"],
+["jprs","","new"],
+["juegos","","new"],
+["kaufen","","new"],
+["kddi","","brand"],
+["ke","","cc"],
+["kerryhotels","","new"],
+["kerryproperties","","new"],
+["kfh","","new"],
+["kg","","cc"],
+["kh","","cc"],
+["ki","","cc"],
+["kia","","brand"],
+["kids","","new"],
+["kim","","new"],
+["kindle","","brand"],
+["kitchen","","new"],
+["kiwi","","new"],
+["km","","cc"],
+["kn","","cc"],
+["koeln","","new"],
+["komatsu","","brand"],
+["kosher","","new"],
+["kp","","cc"],
+["kpmg","","brand"],
+["kpn","","brand"],
+["kr","","cc"],
+["krd","","new"],
+["kred","","new"],
+["kuokgroup","","new"],
+["kw","","cc"],
+["ky","","cc"],
+["kyoto","","new"],
+["kz","","cc"],
+["la","","cc"],
+["lacaixa","","new"],
+["lamborghini","","brand"],
+["lamer","","brand"],
+["land","","new"],
+["landrover","","brand"],
+["lanxess","","brand"],
+["lasalle","","new"],
+["lat","","new"],
+["latino","","new"],
+["latrobe","","brand"],
+["law","","new"],
+["lawyer","","new"],
+["lb","","cc"],
+["lc","","cc"],
+["lds","","brand"],
+["lease","","new"],
+["leclerc","","brand"],
+["lefrak","","brand"],
+["legal","","new"],
+["lego","","brand"],
+["lexus","","brand"],
+["lgbt","","new"],
+["li","","cc"],
+["lidl","","brand"],
+["life","","new"],
+["lifeinsurance","","new"],
+["lifestyle","","new"],
+["lighting","","new"],
+["like","","new"],
+["lilly","","brand"],
+["limited","","new"],
+["limo","","new"],
+["lincoln","","brand"],
+["link","","new"],
+["live","","new"],
+["living","","new"],
+["lk","","cc"],
+["llc","","new"],
+["llp","","new"],
+["loan","","new"],
+["loans","","new"],
+["locker","","new"],
+["locus","","brand"],
+["lol","","new"],
+["london","","new"],
+["lotte","","brand"],
+["lotto","","new"],
+["love","","new"],
+["lpl","","brand"],
+["lplfinancial","","brand"],
+["lr","","cc"],
+["ls","","cc"],
+["lt","","cc"],
+["ltd","","new"],
+["ltda","","new"],
+["lu","","cc"],
+["lundbeck","","brand"],
+["luxe","","new"],
+["luxury","","new"],
+["lv","","cc"],
+["ly","","cc"],
+["ma","","cc"],
+["madrid","","new"],
+["maif","","brand"],
+["maison","","new"],
+["makeup","","new"],
+["man","","brand"],
+["management","","new"],
+["mango","","new"],
+["map","","new"],
+["market","","new"],
+["marketing","","new"],
+["markets","","new"],
+["marriott","","brand"],
+["marshalls","","brand"],
+["mattel","","brand"],
+["mba","","new"],
+["mc","","cc"],
+["mckinsey","","brand"],
+["md","","cc"],
+["me","","cc"],
+["med","","new"],
+["media","","new"],
+["meet","","new"],
+["melbourne","","new"],
+["meme","","new"],
+["memorial","","new"],
+["men","","new"],
+["menu","","new"],
+["merck","","new"],
+["merckmsd","","new"],
+["mg","","cc"],
+["mh","","cc"],
+["miami","","new"],
+["microsoft","","brand"],
+["mil","","sponsored"],
+["mini","","brand"],
+["mint","","brand"],
+["mit","","brand"],
+["mitsubishi","","brand"],
+["mk","","cc"],
+["ml","","cc"],
+["mlb","","brand"],
+["mls","","new"],
+["mm","","cc"],
+["mma","","new"],
+["mn","","cc"],
+["mo","","cc"],
+["mobi","","new"],
+["mobile","","new"],
+["moda","","new"],
+["moe","","new"],
+["moi","","new"],
+["mom","","new"],
+["monash","","brand"],
+["money","","new"],
+["monster","","brand"],
+["mormon","","brand"],
+["mortgage","","new"],
+["moscow","","new"],
+["moto","","brand"],
+["motorcycles","","new"],
+["mov","","new"],
+["movie","","new"],
+["mp","","cc"],
+["mq","","cc"],
+["mr","","cc"],
+["ms","","cc"],
+["msd","","brand"],
+["mt","","cc"],
+["mtn","","brand"],
+["mtr","","brand"],
+["mu","","cc"],
+["museum","","sponsored"],
+["music","","new"],
+["mv","","cc"],
+["mw","","cc"],
+["mx","","cc"],
+["my","","cc"],
+["mz","","cc"],
+["na","","cc"],
+["nab","","brand"],
+["nagoya","","new"],
+["name","","legacy"],
+["navy","","new"],
+["nba","","brand"],
+["nc","","cc"],
+["ne","","cc"],
+["nec","","brand"],
+["net","","legacy"],
+["netbank","","brand"],
+["netflix","","brand"],
+["network","","new"],
+["neustar","","brand"],
+["new","","new"],
+["news","","new"],
+["next","","brand"],
+["nextdirect","","brand"],
+["nexus","","brand"],
+["nf","","cc"],
+["nfl","","brand"],
+["ng","","cc"],
+["ngo","","new"],
+["nhk","","brand"],
+["ni","","cc"],
+["nico","","brand"],
+["nike","","brand"],
+["nikon","","brand"],
+["ninja","","new"],
+["nissan","","brand"],
+["nissay","","brand"],
+["nl","","cc"],
+["no","","cc"],
+["nokia","","brand"],
+["norton","","brand"],
+["now","","new"],
+["nowruz","","new","",1],
+["nowtv","","brand"],
+["np","","cc"],
+["nr","","cc"],
+["nra","","brand"],
+["nrw","","new"],
+["ntt","","brand"],
+["nu","","cc"],
+["nyc","","new"],
+["nz","","cc"],
+["obi","","brand"],
+["observer","","new"],
+["office","","new"],
+["okinawa","","new"],
+["olayan","","new"],
+["olayangroup","","new"],
+["ollo","","new"],
+["om","","cc"],
+["omega","","brand"],
+["one","","new"],
+["ong","","new"],
+["onl","","new"],
+["online","","new"],
+["ooo","","new"],
+["open","","brand"],
+["oracle","","brand"],
+["orange","","brand"],
+["org","","legacy"],
+["organic","","new"],
+["origins","","brand"],
+["osaka","","new"],
+["otsuka","","brand"],
+["ott","","new"],
+["ovh","","new"],
+["pa","","cc"],
+["page","","new"],
+["panasonic","","brand"],
+["paris","","new"],
+["pars","","new","",1],
+["partners","","new"],
+["parts","","new"],
+["party","","new"],
+["pay","","new"],
+["pccw","","brand"],
+["pe","","cc"],
+["pet","","new"],
+["pf","","cc"],
+["pfizer","","brand"],
+["pg","","cc"],
+["ph","","cc"],
+["pharmacy","","new"],
+["phd","","new"],
+["philips","","brand"],
+["phone","","new"],
+["photo","","new"],
+["photography","","new"],
+["photos","","new"],
+["physio","","new"],
+["pics","","new"],
+["pictet","","brand"],
+["pictures","","new"],
+["pid","","new"],
+["pin","","new"],
+["ping","","brand"],
+["pink","","new"],
+["pioneer","","brand"],
+["pizza","","new"],
+["pk","","cc"],
+["pl","","cc"],
+["place","","new"],
+["play","","new"],
+["playstation","","brand"],
+["plumbing","","new"],
+["plus","","new"],
+["pm","","cc"],
+["pn","","cc"],
+["pnc","","brand"],
+["pohl","","new"],
+["poker","","new"],
+["politie","","new"],
+["porn","","new"],
+["post","","sponsored"],
+["pr","","cc"],
+["praxi","","brand"],
+["press","","new"],
+["prime","","brand"],
+["pro","","legacy"],
+["prod","","new"],
+["productions","","new"],
+["prof","","new"],
+["progressive","","brand"],
+["promo","","new"],
+["properties","","new"],
+["property","","new"],
+["protection","","new"],
+["pru","","brand"],
+["prudential","","brand"],
+["ps","","cc"],
+["pt","","cc"],
+["pub","","new"],
+["pw","","cc"],
+["pwc","","brand"],
+["py","","cc"],
+["qa","","cc"],
+["qpon","","new"],
+["quebec","","new"],
+["quest","","new"],
+["racing","","new"],
+["radio","","new"],
+["re","","cc"],
+["read","","new"],
+["realestate","","new"],
+["realtor","","new"],
+["realty","","new"],
+["recipes","","new"],
+["red","","new"],
+["redumbrella","","new"],
+["rehab","","new"],
+["reise","","new"],
+["reisen","","new"],
+["reit","","new"],
+["reliance","","brand"],
+["ren","","new"],
+["rent","","new"],
+["rentals","","new"],
+["repair","","new"],
+["report","","new"],
+["republican","","new"],
+["rest","","new"],
+["restaurant","","new"],
+["review","","new"],
+["reviews","","new"],
+["rexroth","","brand"],
+["rich","","new"],
+["richardli","","new"],
+["ricoh","","brand"],
+["ril","","brand"],
+["rio","","new"],
+["rip","","new"],
+["ro","","cc"],
+["rocks","","new"],
+["rodeo","","new"],
+["rogers","","brand"],
+["room","","new"],
+["rs","","cc"],
+["rsvp","","new"],
+["ru","","cc"],
+["rugby","","new"],
+["ruhr","","new"],
+["run","","new"],
+["rw","","cc"],
+["rwe","","brand"],
+["ryukyu","","new"],
+["sa","","cc"],
+["saarland","","new"],
+["safe","","new"],
+["safety","","new"],
+["sakura","","new"],
+["sale","","new"],
+["salon","","new"],
+["samsclub","","brand"],
+["samsung","","new"],
+["sandvik","","brand"],
+["sandvikcoromant","","brand"],
+["sanofi","","brand"],
+["sap","","brand"],
+["sarl","","new"],
+["sas","","brand"],
+["save","","new"],
+["saxo","","brand"],
+["sb","","cc"],
+["sbi","","brand"],
+["sbs","","brand"],
+["sc","","cc"],
+["scb","","brand"],
+["schaeffler","","brand"],
+["schmidt","","brand"],
+["scholarships","","new"],
+["school","","new"],
+["schule","","new"],
+["schwarz","","brand"],
+["science","","new"],
+["scot","","new"],
+["sd","","cc"],
+["se","","cc"],
+["search","","new"],
+["seat","","brand"],
+["secure","","new"],
+["security","","new"],
+["seek","","brand"],
+["select","","new"],
+["sener","","brand"],
+["services","","new"],
+["seven","","brand"],
+["sew","","brand"],
+["sex","","new"],
+["sexy","","new"],
+["sfr","","brand"],
+["sg","","cc"],
+["sh","","cc"],
+["shangrila","","brand"],
+["sharp","","brand"],
+["shell","","brand"],
+["shia","","new","",1],
+["shiksha","","new"],
+["shoes","","new"],
+["shop","","new"],
+["shopping","","new"],
+["shouji","","new"],
+["show","","new"],
+["si","","cc"],
+["silk","","brand"],
+["sina","","brand"],
+["singles","","new"],
+["site","","new"],
+["sj","","cc"],
+["sk","","cc"],
+["ski","","new"],
+["skin","","new"],
+["sky","","brand"],
+["skype","","brand"],
+["sl","","cc"],
+["sling","","brand"],
+["sm","","cc"],
+["smart","","brand"],
+["smile","","new"],
+["sn","","cc"],
+["sncf","","brand"],
+["so","","cc"],
+["soccer","","new"],
+["social","","new"],
+["softbank","","brand"],
+["software","","new"],
+["sohu","","new"],
+["solar","","new"],
+["solutions","","new"],
+["song","","new"],
+["sony","","brand"],
+["soy","","new"],
+["spa","","new"],
+["space","","new"],
+["sport","","new"],
+["spot","","new"],
+["sr","","cc"],
+["srl","","new"],
+["ss","","cc"],
+["st","","cc"],
+["stada","","brand"],
+["staples","","brand"],
+["star","","new"],
+["statebank","","brand"],
+["statefarm","","brand"],
+["stc","","new"],
+["stcgroup","","new"],
+["stockholm","","new"],
+["storage","","new"],
+["store","","new"],
+["stream","","new"],
+["studio","","new"],
+["study","","new"],
+["style","","new"],
+["su","","cc"],
+["sucks","","new"],
+["supplies","","new"],
+["supply","","new"],
+["support","","new"],
+["surf","","new"],
+["surgery","","new"],
+["suzuki","","brand"],
+["sv","","cc"],
+["swatch","","brand"],
+["swiss","","new"],
+["sx","","cc"],
+["sy","","cc"],
+["sydney","","new"],
+["systems","","new"],
+["sz","","cc"],
+["tab","","brand"],
+["taipei","","new"],
+["talk","","new"],
+["taobao","","brand"],
+["target","","brand"],
+["tatamotors","","brand"],
+["tatar","","new"],
+["tattoo","","new"],
+["tax","","new"],
+["taxi","","new"],
+["tc","","cc"],
+["tci","","new","",1],
+["td","","cc"],
+["tdk","","brand"],
+["team","","new"],
+["tech","","new"],
+["technology","","new"],
+["tel","","sponsored"],
+["temasek","","brand"],
+["tennis","","new"],
+["teva","","brand"],
+["tf","","cc"],
+["tg","","cc"],
+["th","","cc"],
+["thd","","new"],
+["theater","","new"],
+["theatre","","new"],
+["tiaa","","brand"],
+["tickets","","new"],
+["tienda","","new"],
+["tips","","new"],
+["tires","","new"],
+["tirol","","new"],
+["tj","","cc"],
+["tjmaxx","","brand"],
+["tjx","","brand"],
+["tk","","cc"],
+["tkmaxx","","brand"],
+["tl","","cc"],
+["tm","","cc"],
+["tmall","","brand"],
+["tn","","cc"],
+["to","","cc"],
+["today","","new"],
+["tokyo","","new"],
+["tools","","new"],
+["top","","new"],
+["toray","","brand"],
+["toshiba","","brand"],
+["total","","brand"],
+["tours","","new"],
+["town","","new"],
+["toyota","","brand"],
+["toys","","new"],
+["tr","","cc"],
+["trade","","new"],
+["trading","","new"],
+["training","","new"],
+["travel","","sponsored"],
+["travelers","","brand"],
+["travelersinsurance","","new"],
+["trust","","new"],
+["trv","","new"],
+["tt","","cc"],
+["tube","","new"],
+["tui","","brand"],
+["tunes","","new"],
+["tushu","","new"],
+["tv","","cc"],
+["tvs","","new"],
+["tw","","cc"],
+["tz","","cc"],
+["ua","","cc"],
+["ubank","","brand"],
+["ubs","","brand"],
+["ug","","cc"],
+["uk","","cc"],
+["unicom","","brand"],
+["university","","new"],
+["uno","","new"],
+["uol","","brand"],
+["ups","","brand"],
+["us","","cc"],
+["uy","","cc"],
+["uz","","cc"],
+["va","","cc"],
+["vacations","","new"],
+["vana","","new"],
+["vanguard","","brand"],
+["vc","","cc"],
+["ve","","cc"],
+["vegas","","new"],
+["ventures","","new"],
+["verisign","","brand"],
+["versicherung","","new"],
+["vet","","new"],
+["vg","","cc"],
+["vi","","cc"],
+["viajes","","new"],
+["video","","new"],
+["vig","","brand"],
+["viking","","brand"],
+["villas","","new"],
+["vin","","new"],
+["vip","","new"],
+["virgin","","brand"],
+["visa","","brand"],
+["vision","","new"],
+["viva","","new"],
+["vivo","","brand"],
+["vlaanderen","","new"],
+["vn","","cc"],
+["vodka","","new"],
+["volvo","","brand"],
+["vote","","new"],
+["voting","","new"],
+["voto","","new"],
+["voyage","","new"],
+["vu","","cc"],
+["wales","","new"],
+["walmart","","brand"],
+["walter","","brand"],
+["wang","","new"],
+["wanggou","","new"],
+["watch","","new"],
+["watches","","new"],
+["weather","","new"],
+["weatherchannel","","brand"],
+["web","","new"],
+["webcam","","new"],
+["weber","","brand"],
+["website","","new"],
+["wed","","new","",1],
+["wedding","","new"],
+["weibo","","new"],
+["weir","","brand"],
+["wf","","cc"],
+["whoswho","","new"],
+["wien","","new"],
+["wiki","","new"],
+["williamhill","","brand"],
+["win","","new"],
+["windows","","brand"],
+["wine","","new"],
+["winners","","brand"],
+["wme","","brand"],
+["woodside","","brand"],
+["work","","new"],
+["works","","new"],
+["world","","new"],
+["wow","","new"],
+["ws","","cc"],
+["wtc","","brand"],
+["wtf","","new"],
+["xbox","","brand"],
+["xerox","","brand"],
+["xin","","new"],
+["xn--11b4c3d","\u0915\u0949\u092e","new"],
+["xn--1ck2e1b","\u30bb\u30fc\u30eb","new"],
+["xn--1qqw23a","\u4f5b\u5c71","new"],
+["xn--2scrj9c","\u0cad\u0cbe\u0cb0\u0ca4","idn-cc","IN"],
+["xn--30rr7y","\u6148\u5584","new"],
+["xn--3bst00m","\u96c6\u56e2","new"],
+["xn--3ds443g","\u5728\u7ebf","new"],
+["xn--3e0b707e","\ud55c\uad6d","idn-cc","KR"],
+["xn--3hcrj9c","\u0b2d\u0b3e\u0b30\u0b24","idn-cc","IN"],
+["xn--3pxu8k","\u70b9\u770b","new"],
+["xn--42c2d9a","\u0e04\u0e2d\u0e21","new"],
+["xn--45br5cyl","\u09ad\u09be\u09f0\u09a4","idn-cc","IN"],
+["xn--45brj9c","\u09ad\u09be\u09b0\u09a4","idn-cc","IN"],
+["xn--45q11c","\u516b\u5366","new"],
+["xn--4dbrk0ce","\u05d9\u05e9\u05e8\u05d0\u05dc","idn-cc","IL"],
+["xn--4gbrim","\u0645\u0648\u0642\u0639","new"],
+["xn--54b7fta0cc","\u09ac\u09be\u0982\u09b2\u09be","idn-cc","BD"],
+["xn--55qw42g","\u516c\u76ca","new"],
+["xn--55qx5d","\u516c\u53f8","new"],
+["xn--5su34j936bgsg","\u9999\u683c\u91cc\u62c9","brand"],
+["xn--5tzm5g","\u7f51\u7ad9","new"],
+["xn--6frz82g","\u79fb\u52a8","new"],
+["xn--6qq986b3xl","\u6211\u7231\u4f60","new"],
+["xn--80adxhks","\u043c\u043e\u0441\u043a\u0432\u0430","new"],
+["xn--80ao21a","\u049b\u0430\u0437","idn-cc","KZ"],
+["xn--80aqecdr1a","\u043a\u0430\u0442\u043e\u043b\u0438\u043a","new"],
+["xn--80asehdb","\u043e\u043d\u043b\u0430\u0439\u043d","new"],
+["xn--80aswg","\u0441\u0430\u0439\u0442","new"],
+["xn--8y0a063a","\u8054\u901a","brand"],
+["xn--90a3ac","\u0441\u0440\u0431","idn-cc","RS"],
+["xn--90ae","\u0431\u0433","idn-cc","BG"],
+["xn--90ais","\u0431\u0435\u043b","idn-cc","BY"],
+["xn--9dbq2a","\u05e7\u05d5\u05dd","new"],
+["xn--9et52u","\u65f6\u5c1a","new"],
+["xn--9krt00a","\u5fae\u535a","brand"],
+["xn--b4w605ferd","\u6de1\u9a6c\u9521","brand"],
+["xn--bck1b9a5dre4c","\u30d5\u30a1\u30c3\u30b7\u30e7\u30f3","new"],
+["xn--c1avg","\u043e\u0440\u0433","new"],
+["xn--c2br7g","\u0928\u0947\u091f","new"],
+["xn--cck2b3b","\u30b9\u30c8\u30a2","new"],
+["xn--cckwcxetd","\u30a2\u30de\u30be\u30f3","brand"],
+["xn--cg4bki","\uc0bc\uc131","new"],
+["xn--clchc0ea0b2g2a9gcd","\u0b9a\u0bbf\u0b99\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0bc2\u0bb0\u0bcd","idn-cc","SG"],
+["xn--czr694b","\u5546\u6807","new"],
+["xn--czrs0t","\u5546\u5e97","new"],
+["xn--czru2d","\u5546\u57ce","new"],
+["xn--d1acj3b","\u0434\u0435\u0442\u0438","new"],
+["xn--d1alf","\u043c\u043a\u0434","idn-cc","MK"],
+["xn--e1a4c","\u0435\u044e","idn-cc","EU"],
+["xn--eckvdtc9d","\u30dd\u30a4\u30f3\u30c8","new"],
+["xn--efvy88h","\u65b0\u95fb","new"],
+["xn--fct429k","\u5bb6\u96fb","new"],
+["xn--fhbei","\u0643\u0648\u0645","new"],
+["xn--fiq228c5hs","\u4e2d\u6587\u7f51","new"],
+["xn--fiq64b","\u4e2d\u4fe1","brand"],
+["xn--fiqs8s","\u4e2d\u56fd","idn-cc","CN"],
+["xn--fiqz9s","\u4e2d\u570b","idn-cc","CN"],
+["xn--fjq720a","\u5a31\u4e50","new"],
+["xn--flw351e","\u8c37\u6b4c","brand"],
+["xn--fpcrj9c3d","\u0c2d\u0c3e\u0c30\u0c24\u0c4d","idn-cc","IN"],
+["xn--fzc2c9e2c","\u0dbd\u0d82\u0d9a\u0dcf","idn-cc","LK"],
+["xn--fzys8d69uvgm","\u96fb\u8a0a\u76c8\u79d1","brand"],
+["xn--g2xx48c","\u8d2d\u7269","new"],
+["xn--gckr3f0f","\u30af\u30e9\u30a6\u30c9","new"],
+["xn--gecrj9c","\u0aad\u0abe\u0ab0\u0aa4","idn-cc","IN"],
+["xn--gk3at1e","\u901a\u8ca9","new"],
+["xn--h2breg3eve","\u092d\u093e\u0930\u0924\u092e\u094d","idn-cc","IN"],
+["xn--h2brj9c","\u092d\u093e\u0930\u0924","idn-cc","IN"],
+["xn--h2brj9c8c","\u092d\u093e\u0930\u094b\u0924","idn-cc","IN"],
+["xn--hxt814e","\u7f51\u5e97","new"],
+["xn--i1b6b1a6a2e","\u0938\u0902\u0917\u0920\u0928","new"],
+["xn--imr513n","\u9910\u5385","new"],
+["xn--io0a7i","\u7f51\u7edc","new"],
+["xn--j1aef","\u043a\u043e\u043c","new"],
+["xn--j1amh","\u0443\u043a\u0440","idn-cc","UA"],
+["xn--j6w193g","\u9999\u6e2f","idn-cc","HK"],
+["xn--jlq480n2rg","\u4e9a\u9a6c\u900a","brand"],
+["xn--jvr189m","\u98df\u54c1","new"],
+["xn--kcrx77d1x4a","\u98de\u5229\u6d66","brand"],
+["xn--kprw13d","\u53f0\u6e7e","idn-cc","TW"],
+["xn--kpry57d","\u53f0\u7063","idn-cc","TW"],
+["xn--kput3i","\u624b\u673a","new"],
+["xn--l1acc","\u043c\u043e\u043d","idn-cc","MN"],
+["xn--lgbbat1ad8j","\u0627\u0644\u062c\u0632\u0627\u0626\u0631","idn-cc","DZ"],
+["xn--mgb9awbf","\u0639\u0645\u0627\u0646","idn-cc","OM"],
+["xn--mgba3a3ejt","\u0627\u0631\u0627\u0645\u0643\u0648","new"],
+["xn--mgba3a4f16a","\u0627\u06cc\u0631\u0627\u0646","idn-cc","IR"],
+["xn--mgba7c0bbn0a","\u0627\u0644\u0639\u0644\u064a\u0627\u0646","new"],
+["xn--mgbaam7a8h","\u0627\u0645\u0627\u0631\u0627\u062a","idn-cc","AE"],
+["xn--mgbab2bd","\u0628\u0627\u0632\u0627\u0631","new"],
+["xn--mgbah1a3hjkrd","\u0645\u0648\u0631\u064a\u062a\u0627\u0646\u064a\u0627","idn-cc","MR"],
+["xn--mgbai9azgqp6j","\u067e\u0627\u06a9\u0633\u062a\u0627\u0646","idn-cc","PK"],
+["xn--mgbayh7gpa","\u0627\u0644\u0627\u0631\u062f\u0646","idn-cc","JO"],
+["xn--mgbbh1a","\u0628\u0627\u0631\u062a","idn-cc","IN"],
+["xn--mgbbh1a71e","\u0628\u06be\u0627\u0631\u062a","idn-cc","IN"],
+["xn--mgbc0a9azcg","\u0627\u0644\u0645\u063a\u0631\u0628","idn-cc","MA"],
+["xn--mgbca7dzdo","\u0627\u0628\u0648\u0638\u0628\u064a","new"],
+["xn--mgbcpq6gpa1a","\u0627\u0644\u0628\u062d\u0631\u064a\u0646","idn-cc","BH"],
+["xn--mgberp4a5d4ar","\u0627\u0644\u0633\u0639\u0648\u062f\u064a\u0629","idn-cc","SA"],
+["xn--mgbgu82a","\u0680\u0627\u0631\u062a","idn-cc","IN"],
+["xn--mgbi4ecexp","\u0643\u0627\u062b\u0648\u0644\u064a\u0643","new"],
+["xn--mgbpl2fh","\u0633\u0648\u062f\u0627\u0646","idn-cc","SD"],
+["xn--mgbt3dhd","\u0647\u0645\u0631\u0627\u0647","new","",1],
+["xn--mgbtx2b","\u0639\u0631\u0627\u0642","idn-cc","IQ"],
+["xn--mgbx4cd0ab","\u0645\u0644\u064a\u0633\u064a\u0627","idn-cc","MY"],
+["xn--mix891f","\u6fb3\u9580","idn-cc","MO"],
+["xn--mk1bu44c","\ub2f7\ucef4","new"],
+["xn--mxtq1m","\u653f\u5e9c","new"],
+["xn--ngbc5azd","\u0634\u0628\u0643\u0629","new"],
+["xn--ngbe9e0a","\u0628\u064a\u062a\u0643","new"],
+["xn--ngbrx","\u0639\u0631\u0628","new"],
+["xn--node","\u10d2\u10d4","idn-cc","GE"],
+["xn--nqv7f","\u673a\u6784","new"],
+["xn--nqv7fs00ema","\u7ec4\u7ec7\u673a\u6784","new"],
+["xn--nyqy26a","\u5065\u5eb7","new"],
+["xn--o3cw4h","\u0e44\u0e17\u0e22","idn-cc","TH"],
+["xn--ogbpf8fl","\u0633\u0648\u0631\u064a\u0629","idn-cc","SY"],
+["xn--otu796d","\u62db\u8058","new"],
+["xn--p1acf","\u0440\u0443\u0441","new"],
+["xn--p1ai","\u0440\u0444","idn-cc","RU"],
+["xn--pgbs0dh","\u062a\u0648\u0646\u0633","idn-cc","TN"],
+["xn--pssy2u","\u5927\u62ff","new"],
+["xn--q7ce6a","\u0ea5\u0eb2\u0ea7","idn-cc","LA"],
+["xn--q9jyb4c","\u307f\u3093\u306a","new"],
+["xn--qcka1pmc","\u30b0\u30fc\u30b0\u30eb","new"],
+["xn--qxa6a","\u03b5\u03c5","idn-cc","EU"],
+["xn--qxam","\u03b5\u03bb","idn-cc","GR"],
+["xn--rhqv96g","\u4e16\u754c","new"],
+["xn--rovu88b","\u66f8\u7c4d","new"],
+["xn--rvc1e0am3e","\u0d2d\u0d3e\u0d30\u0d24\u0d02","idn-cc","IN"],
+["xn--s9brj9c","\u0a2d\u0a3e\u0a30\u0a24","idn-cc","IN"],
+["xn--ses554g","\u7f51\u5740","new"],
+["xn--t60b56a","\ub2f7\ub137","new"],
+["xn--tckwe","\u30b3\u30e0","new"],
+["xn--tiq49xqyj","\u5929\u4e3b\u6559","new"],
+["xn--unup4y","\u6e38\u620f","new"],
+["xn--vermgensberater-ctb","verm\u00f6gensberater","new"],
+["xn--vermgensberatung-pwb","verm\u00f6gensberatung","new"],
+["xn--vhquv","\u4f01\u4e1a","new"],
+["xn--vuq861b","\u4fe1\u606f","new"],
+["xn--w4r85el8fhu5dnra","\u5609\u91cc\u5927\u9152\u5e97","new"],
+["xn--w4rs40l","\u5609\u91cc","brand"],
+["xn--wgbh1c","\u0645\u0635\u0631","idn-cc","EG"],
+["xn--wgbl6a","\u0642\u0637\u0631","idn-cc","QA"],
+["xn--xhq521b","\u5e7f\u4e1c","new"],
+["xn--xkc2al3hye2a","\u0b87\u0bb2\u0b99\u0bcd\u0b95\u0bc8","idn-cc","LK"],
+["xn--xkc2dl3a5ee0h","\u0b87\u0ba8\u0bcd\u0ba4\u0bbf\u0baf\u0bbe","idn-cc","IN"],
+["xn--y9a3aq","\u0570\u0561\u0575","idn-cc","AM"],
+["xn--yfro4i67o","\u65b0\u52a0\u5761","idn-cc","SG"],
+["xn--ygbi2ammx","\u0641\u0644\u0633\u0637\u064a\u0646","idn-cc","PS"],
+["xn--zfr164b","\u653f\u52a1","new"],
+["xxx","","sponsored"],
+["xyz","","new"],
+["yachts","","new"],
+["yahoo","","brand"],
+["yamaxun","","new"],
+["yandex","","brand"],
+["ye","","cc"],
+["yodobashi","","brand"],
+["yoga","","new"],
+["yokohama","","new"],
+["you","","new"],
+["youtube","","brand"],
+["yt","","cc"],
+["yun","","new"],
+["za","","cc"],
+["zappos","","brand"],
+["zara","","brand"],
+["zero","","new"],
+["zip","","new"],
+["zm","","cc"],
+["zone","","new"],
+["zuerich","","new"],
+["zw","","cc"]
+];
+/* IANA-ROOT:END */
+
+const KEY = "domainPicker.v1";
+const OLD_KEY = "tldHunter.v1";   // what this page saved under before it was renamed
+const $ = s => document.querySelector(s);
+const tbody = $("#tbody");
+
+let store = { names: {}, last: "" };
+try {
+  let raw = localStorage.getItem(KEY);
+  const old = raw ? null : localStorage.getItem(OLD_KEY);
+  if (old) raw = old;
+  if (raw) { const p = JSON.parse(raw); if (p && typeof p.names === "object") store = p; }
+  if (old) { localStorage.setItem(KEY, old); localStorage.removeItem(OLD_KEY); }   // sheets saved under the old key move over, once
+} catch (e) {}
+
+let name = store.last || "";
+let q = "";
+let statusF = "all";
+let types = { g: true, cc: true, sld: true };
+let sortBy = "alpha";
+
+// "All TLDs (IANA root)" view, off by default: the registrar list above stays the default view.
+// Root rows are keyed by A-label (xn--...), so the saved data format does not change and a mark
+// on a TLD that is in both lists shows in both.
+const ROOT_KEYS = ROOT_TLDS.map(r => r[0]);
+const ROOT_INFO = {};
+for (const r of ROOT_TLDS) ROOT_INFO[r[0]] = { u: r[1] || r[0], k: r[2], cc: r[3] || "", ret: !!r[4] };
+const KIND_ROW = { "new": "new gTLD", brand: "brand gTLD", sponsored: "sponsored gTLD", legacy: "legacy gTLD",
+  infrastructure: "infrastructure", cc: "ccTLD", "idn-cc": "ccTLD" };
+let listMode = "reg";
+let LIST = TLDS;
+let kindF = "all";
+
+function isRoot() { return listMode === "root"; }
+function isIdn(t) { return t.startsWith("xn--"); }
+function isCountry(t) { const k = ROOT_INFO[t].k; return k === "cc" || k === "idn-cc"; }
+function rootLabel(t) {
+  const i = ROOT_INFO[t];
+  return (isIdn(t) ? "IDN " : "") + (KIND_ROW[i.k] || i.k) + (i.cc ? " (" + i.cc + ")" : "") + (i.ret ? " (retired)" : "");
+}
+function domainForU(t) { const u = ROOT_INFO[t].u; return name ? name + "." + u : "." + u; }
+
+const byKind = k => t => ROOT_INFO[t].k === k;
+const KIND_FILTERS = [
+  ["all", "All kinds", () => true],
+  ["generic", "Generic, all", t => !isCountry(t)],
+  ["new", "New gTLD", byKind("new")],
+  ["brand", "Brand gTLD", byKind("brand")],
+  ["sponsored", "Sponsored gTLD", byKind("sponsored")],
+  ["legacy", "Legacy gTLD", byKind("legacy")],
+  ["infrastructure", "Infrastructure", byKind("infrastructure")],
+  ["country", "Country code, all", isCountry],
+  ["cc", "ccTLD, ASCII", byKind("cc")],
+  ["idn-cc", "IDN ccTLD", byKind("idn-cc")],
+  ["idn", "IDN (xn--), all", isIdn],
+  ["idn-generic", "IDN generic", t => isIdn(t) && !isCountry(t)],
+];
+// A kind a future tlds.json adds still gets its own entry, among the generic ones.
+for (const k of new Set(ROOT_TLDS.map(r => r[2]))) {
+  if (!KIND_FILTERS.some(f => f[0] === k)) KIND_FILTERS.splice(KIND_FILTERS.findIndex(f => f[0] === "country"), 0, [k, k, byKind(k)]);
+}
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function tldType(t) { return t.includes(".") ? "sld" : (t.length === 2 ? "cc" : "g"); }
+function typeLabel(t) { if (isRoot()) return rootLabel(t); const y = tldType(t); return y === "g" ? "gTLD" : y === "cc" ? "ccTLD" : "2LD"; }
+function rec(t) { const n = store.names[name]; return (n && n[t]) ? n[t] : { s: "", p: "" }; }
+function setRec(t, patch) {
+  if (!store.names[name]) store.names[name] = {};
+  const r = store.names[name][t] || { s: "", p: "" };
+  Object.assign(r, patch);
+  if (r.s === "" && r.p === "") delete store.names[name][t];
+  else store.names[name][t] = r;
+  save();
+}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+function domainFor(t) { return name ? name + "." + t : "." + t; }
+function priceNum(p) { const v = parseFloat(String(p).replace(/[^0-9.]/g, "")); return isNaN(v) ? Infinity : v; }
+
+function visibleTlds() {
+  const kf = isRoot() ? (KIND_FILTERS.find(f => f[0] === kindF) || KIND_FILTERS[0])[2] : null;
+  let list = LIST.filter(t => {
+    if (kf ? !kf(t) : !types[tldType(t)]) return false;
+    if (q && !t.includes(q) && !(kf && ROOT_INFO[t].u.includes(q))) return false;
+    const r = rec(t);
+    if (statusF === "un" && r.s !== "") return false;
+    if (statusF === "a" && r.s !== "a") return false;
+    if (statusF === "t" && r.s !== "t") return false;
+    if (statusF === "p" && r.p === "") return false;
+    return true;
+  });
+  if (sortBy === "price") {
+    list = list.slice().sort((x, y) => (priceNum(rec(x).p) - priceNum(rec(y).p)) || x.localeCompare(y));
+  } else if (sortBy === "status") {
+    const ord = { a: 0, "": 1, t: 2 };
+    list = list.slice().sort((x, y) => (ord[rec(x).s] - ord[rec(y).s]) || x.localeCompare(y));
+  }
+  return list;
+}
+
+function rowHTML(t) {
+  const r = rec(t);
+  const dom = domainFor(t);
+  const cls = r.s === "a" ? "avail" : r.s === "t" ? "taken" : "";
+  const link = name
+    ? '<a href="https://porkbun.com/checkout/search?q=' + encodeURIComponent(dom) + '" target="_blank" rel="noopener">check</a>'
+    : "";
+  const domCell = (isRoot() && isIdn(t))
+    ? '<td class="dom mono" title="click to copy" data-copy="' + esc(domainForU(t)) + '">' + esc(domainForU(t)) +
+      '<span class="alab" title="A-label, click to copy" data-copy="' + dom + '">' + t + "</span></td>"
+    : '<td class="dom mono" title="click to copy">' + dom + "</td>";
+  return '<tr data-tld="' + t + '" class="' + cls + '">' +
+    domCell +
+    '<td class="ty">' + typeLabel(t) + "</td>" +
+    '<td class="st">' +
+      '<button class="sb' + (r.s === "a" ? " on" : "") + '" data-act="a">Avail</button>' +
+      '<button class="sb' + (r.s === "t" ? " on" : "") + '" data-act="t">Taken</button>' +
+    "</td>" +
+    '<td><input class="price mono' + (r.p ? " set" : "") + '" inputmode="decimal" placeholder="$" value="' + esc(r.p) + '"></td>' +
+    '<td class="chk">' + link + "</td>" +
+  "</tr>";
+}
+
+function renderRows() {
+  const list = visibleTlds();
+  tbody.innerHTML = list.map(rowHTML).join("");
+  renderStats(list.length);
+}
+
+function renderStats(shown) {
+  let a = 0, t = 0, p = 0;
+  for (const tld of LIST) {
+    const r = rec(tld);
+    if (r.s === "a") a++;
+    else if (r.s === "t") t++;
+    if (r.p !== "") p++;
+  }
+  const un = LIST.length - a - t;
+  $("#stats").innerHTML =
+    "<span><b>" + shown + "</b> shown of " + LIST.length + "</span>" +
+    "<span><b>" + a + "</b> avail</span>" +
+    "<span><b>" + t + "</b> taken</span>" +
+    "<span><b>" + un + "</b> unchecked</span>" +
+    "<span><b>" + p + "</b> priced</span>";
+}
+
+function renderNameList() {
+  const names = Object.keys(store.names).filter(n => n && Object.keys(store.names[n]).length);
+  $("#nameList").innerHTML = names.map(n => '<option value="' + esc(n) + '">').join("");
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1200);
+}
+
+function applyRow(tr, r) {
+  tr.className = r.s === "a" ? "avail" : r.s === "t" ? "taken" : "";
+  const btns = tr.querySelectorAll(".sb");
+  btns[0].classList.toggle("on", r.s === "a");
+  btns[1].classList.toggle("on", r.s === "t");
+}
+
+tbody.addEventListener("click", e => {
+  const dom = e.target.closest("td.dom");
+  if (dom) {
+    const al = e.target.closest(".alab");
+    const text = al ? al.dataset.copy : (dom.dataset.copy || dom.textContent);
+    const done = () => toast("copied " + text);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else done();
+    return;
+  }
+  const btn = e.target.closest(".sb");
+  if (btn) {
+    const tr = btn.closest("tr");
+    const t = tr.dataset.tld;
+    const cur = rec(t).s;
+    const next = cur === btn.dataset.act ? "" : btn.dataset.act;
+    setRec(t, { s: next });
+    applyRow(tr, rec(t));
+    renderStats(tbody.children.length);
+    renderNameList();
+  }
+});
+
+tbody.addEventListener("input", e => {
+  if (!e.target.classList.contains("price")) return;
+  const tr = e.target.closest("tr");
+  setRec(tr.dataset.tld, { p: e.target.value.trim() });
+  e.target.classList.toggle("set", e.target.value.trim() !== "");
+  renderStats(tbody.children.length);
+  renderNameList();
+});
+
+let nameTimer = null;
+$("#nameIn").addEventListener("input", e => {
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(() => {
+    const clean = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (clean !== e.target.value) e.target.value = clean;
+    name = clean;
+    store.last = name;
+    save();
+    renderRows();
+  }, 150);
+});
+
+let searchTimer = null;
+$("#searchIn").addEventListener("input", e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    q = e.target.value.toLowerCase().trim().replace(/^\./, "");
+    renderRows();
+  }, 120);
+});
+
+$("#statusSeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  statusF = b.dataset.f;
+  for (const x of $("#statusSeg").children) x.classList.toggle("on", x === b);
+  renderRows();
+});
+
+$("#typeSeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  types[b.dataset.t] = !types[b.dataset.t];
+  b.classList.toggle("on", types[b.dataset.t]);
+  renderRows();
+});
+
+$("#sortSel").addEventListener("change", e => { sortBy = e.target.value; renderRows(); });
+
+function download(filename, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+$("#csvBtn").addEventListener("click", () => {
+  const root = isRoot();
+  // The IANA root sheet adds the Unicode forms, with a BOM so spreadsheets show every script.
+  const lines = ["domain,tld,type,status,price" + (root ? ",domain_unicode,tld_unicode" : "")];
+  for (const t of LIST) {
+    const r = rec(t);
+    const status = r.s === "a" ? "available" : r.s === "t" ? "taken" : "";
+    const price = '"' + String(r.p).replace(/"/g, '""') + '"';
+    lines.push(domainFor(t) + "," + t + "," + typeLabel(t) + "," + status + "," + price +
+      (root ? "," + domainForU(t) + "," + ROOT_INFO[t].u : ""));
+  }
+  download("domain-picker-" + (name || "blank") + (root ? "-iana-root" : "") + ".csv",
+    (root ? "\ufeff" : "") + lines.join("\r\n"), root ? "text/csv;charset=utf-8" : "text/csv");
+  toast("csv downloaded");
+});
+
+$("#jsonBtn").addEventListener("click", () => {
+  download("domain-picker-backup.json", JSON.stringify(store, null, 2), "application/json");
+  toast("backup downloaded");
+});
+
+$("#importBtn").addEventListener("click", () => $("#importFile").click());
+$("#importFile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const p = JSON.parse(reader.result);
+      if (!p || typeof p.names !== "object") throw new Error("bad format");
+      if (!confirm("Replace ALL saved data with this backup?")) return;
+      store = p;
+      save();
+      name = store.last || "";
+      $("#nameIn").value = name;
+      renderNameList();
+      renderRows();
+      toast("backup imported");
+    } catch (err) {
+      alert("Not a valid Domain Picker backup file.");
+    }
+  };
+  reader.readAsText(f);
+  e.target.value = "";
+});
+
+function setList(l) {
+  listMode = l === "root" ? "root" : "reg";
+  LIST = isRoot() ? ROOT_KEYS : TLDS;
+  for (const x of $("#listSeg").children) x.classList.toggle("on", x.dataset.l === listMode);
+  $("#typeSeg").hidden = isRoot();
+  $("#kindSel").hidden = !isRoot();
+  $("#rootNote").hidden = !isRoot();
+  $("#countMeta").textContent = LIST.length;
+  renderRows();
+}
+
+$("#listSeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) setList(b.dataset.l);
+});
+
+$("#kindSel").innerHTML = KIND_FILTERS.map(f =>
+  '<option value="' + f[0] + '">' + esc(f[1]) + " (" + ROOT_KEYS.filter(f[2]).length + ")</option>").join("");
+$("#kindSel").addEventListener("change", e => { kindF = e.target.value; renderRows(); });
+
+(function rootNote() {
+  const n = ROOT_KEYS.length;
+  const cc = ROOT_KEYS.filter(isCountry).length;
+  const idn = ROOT_KEYS.filter(isIdn).length;
+  const idnCc = ROOT_KEYS.filter(t => isIdn(t) && isCountry(t)).length;
+  const ret = ROOT_KEYS.filter(t => ROOT_INFO[t].ret).length;
+  $("#rootNote").innerHTML =
+    "IANA root zone list, version " + esc(ROOT_META.version) + " (" + esc(ROOT_META.updated) + "): <b>" + n + "</b> TLDs = " +
+    cc + " country code + " + (n - cc) + " generic. <b>" + idn + "</b> internationalised (" + idnCc + " country code + " +
+    (idn - idnCc) + " generic) show in their own script, A-label beside." +
+    (ret ? " " + ret + " still in the list are flagged retired in the IANA/ICANN data (contract ended or removal due)." : "") +
+    " Special-use names, kept out of the root and never registrable: " + ROOT_META.special.map(s => "." + esc(s)).join(" ") + ".";
+})();
+
+$("#countMeta").textContent = LIST.length;
+$("#nameIn").value = name;
+renderNameList();
+renderRows();
+</script>
+</body>
+</html>

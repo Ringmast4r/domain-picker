@@ -1,0 +1,39 @@
+{
+  "registrar": {
+    "total": 422,
+    "g": 376,
+    "cc": 14,
+    "sld": 32
+  },
+  "root": {
+    "total": 1435,
+    "country": 309,
+    "idn": 151,
+    "idn_country": 61,
+    "retired": 7,
+    "version": "2026112402",
+    "updated": "Nov 25, 2026",
+    "special": [
+      "alt",
+      "example",
+      "internal",
+      "invalid",
+      "local",
+      "localhost",
+      "onion",
+      "test"
+    ]
+  },
+  "kinds": {
+    "brand": 366,
+    "new": 738,
+    "cc": 248,
+    "sponsored": 14,
+    "infrastructure": 1,
+    "legacy": 7,
+    "idn-cc": 61
+  },
+  "filters": 12,
+  "in_both": 390,
+  "index_html_bytes": 57625
+}
