@@ -7,58 +7,71 @@
 <meta name="description" content="Walk one name across all 422 domain endings — gTLDs, ccTLDs and 32 second-level ones. Mark each available, taken or priced, then export.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
-:root{--line:#e4e4e4;--mut:#8a8a8a}
+:root{color-scheme:light;--bg:#fff;--fg:#000;--line:#e4e4e4;--mut:#8a8a8a;--soft:#555;--th:#666;--hover:#f2f2f2;--row:#fafafa;--gone:#b5b5b5;--edge:#e4e4e4}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){color-scheme:dark;--bg:#131313;--fg:#ededed;--line:#2b2b2b;--mut:#9a9a9a;--soft:#b4b4b4;--th:#9a9a9a;--hover:#262626;--row:#1a1a1a;--gone:#6e6e6e;--edge:#3a3a3a}
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#131313;--fg:#ededed;--line:#2b2b2b;--mut:#9a9a9a;--soft:#b4b4b4;--th:#9a9a9a;--hover:#262626;--row:#1a1a1a;--gone:#6e6e6e;--edge:#3a3a3a}
 *{box-sizing:border-box}
-html,body{margin:0;background:#fff;color:#000}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
 body{font:14px/1.5 -apple-system,"Segoe UI",system-ui,Helvetica,Arial,sans-serif}
 .mono{font-family:ui-monospace,Consolas,"Cascadia Mono",Menlo,monospace}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:22px 28px 14px;border-bottom:2px solid #000}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:22px 28px 14px;border-bottom:2px solid var(--fg)}
 h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.14em}
 .meta{color:var(--mut);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line)}
-input[type=text]{border:1px solid #000;background:#fff;color:#000;font:inherit;padding:8px 10px;border-radius:0;outline-offset:2px}
+input[type=text]{border:1px solid var(--fg);background:var(--bg);color:var(--fg);font:inherit;padding:8px 10px;border-radius:0;outline-offset:2px}
 #nameIn{width:240px;font-size:16px;font-weight:700;letter-spacing:.02em}
 #searchIn{width:180px}
-button{border:1px solid #000;background:#fff;color:#000;font:inherit;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;cursor:pointer;border-radius:0}
-button:hover{background:#f2f2f2}
-button.on{background:#000;color:#fff}
-select{border:1px solid #000;background:#fff;color:#000;font:inherit;font-size:12px;padding:8px;border-radius:0}
+button{border:1px solid var(--fg);background:var(--bg);color:var(--fg);font:inherit;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;cursor:pointer;border-radius:0}
+button:hover{background:var(--hover)}
+button.on{background:var(--fg);color:var(--bg)}
+select{border:1px solid var(--fg);background:var(--bg);color:var(--fg);font:inherit;font-size:12px;padding:8px;border-radius:0}
 .seg{display:flex}
 .seg button{border-left-width:0}
 .seg button:first-child{border-left-width:1px}
 .spacer{flex:1}
-.stats{display:flex;flex-wrap:wrap;gap:22px;padding:10px 28px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#555}
-.stats b{color:#000;font-size:14px;margin-right:5px}
+.stats{display:flex;flex-wrap:wrap;gap:22px;padding:10px 28px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.stats b{color:var(--fg);font-size:14px;margin-right:5px}
 table{width:100%;border-collapse:collapse}
-thead th{position:sticky;top:0;background:#fff;text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#666;padding:9px 10px;border-bottom:1px solid #000;z-index:2}
+thead th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--th);padding:9px 10px;border-bottom:1px solid var(--fg);z-index:2}
 th:first-child,td:first-child{padding-left:28px}
 th:last-child,td:last-child{padding-right:28px}
 td{padding:5px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-tbody tr:hover{background:#fafafa}
+tbody tr:hover{background:var(--row)}
 td.dom{cursor:copy;font-size:14px}
-tr.avail{box-shadow:inset 4px 0 0 #000}
+tr.avail{box-shadow:inset 4px 0 0 var(--fg)}
 tr.avail td.dom{font-weight:700}
-tr.taken td.dom{color:#b5b5b5;text-decoration:line-through}
+tr.taken td.dom{color:var(--gone);text-decoration:line-through}
 td.ty{color:var(--mut);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .sb{padding:4px 9px;font-size:10px}
 .sb+.sb{margin-left:-1px}
-input.price{width:90px;border:1px solid var(--line);padding:4px 8px;font-size:13px}
-input.price:focus{border-color:#000}
-input.price.set{border-color:#000;font-weight:700}
-td.chk a{color:#000;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid #000}
-td.chk a:hover{background:#000;color:#fff}
-#toast{position:fixed;right:20px;bottom:20px;background:#000;color:#fff;font-size:12px;letter-spacing:.06em;padding:9px 14px;opacity:0;pointer-events:none;transition:opacity .18s}
+input.price{width:90px;border:1px solid var(--edge);background:var(--bg);color:var(--fg);padding:4px 8px;font-size:13px}
+input.price:focus{border-color:var(--fg)}
+input.price.set{border-color:var(--fg);font-weight:700}
+td.chk a{color:var(--fg);font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid var(--fg)}
+td.chk a:hover{background:var(--fg);color:var(--bg)}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--fg);color:var(--bg);font-size:12px;letter-spacing:.06em;padding:9px 14px;opacity:0;pointer-events:none;transition:opacity .18s}
 #toast.show{opacity:1}
 [hidden]{display:none!important}
+.ico{padding:9px 10px;line-height:0}
+header .meta{margin-left:auto}
+header .ico{align-self:center}
+.ico svg{display:block}
 td.dom .alab{color:var(--mut);font-size:11px;margin-left:10px}
-.note{padding:9px 28px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.04em;color:#555}
-.note b{color:#000}
+.note{padding:9px 28px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.04em;color:var(--soft)}
+.note b{color:var(--fg)}
 @media (max-width:760px){
   th:first-child,td:first-child{padding-left:12px}
   th:last-child,td:last-child{padding-right:12px}
   header,.controls,.stats,.note{padding-left:12px;padding-right:12px}
 }
 </style>
+<meta name="theme-color" content="#ffffff">
+<script>
+// A saved light or dark pick is applied before the first paint. With no pick the page follows the computer.
+(function(){try{var t=localStorage.getItem("domainPicker.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+</script>
   <!-- Social preview. -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="DOMAIN // PICKER">
@@ -74,6 +87,7 @@ td.dom .alab{color:var(--mut);font-size:11px;margin-left:10px}
   <div class="meta">
     <span id="countMeta"></span> TLDs &middot; saved in this browser &middot; export often
   </div>
+  <button id="themeBtn" class="ico" title="Switch between light and dark" aria-label="Switch between light and dark"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg></button>
 </header>
 
 <section class="controls">
@@ -1950,6 +1964,28 @@ $("#countMeta").textContent = LIST.length;
 $("#nameIn").value = name;
 renderNameList();
 renderRows();
+
+// ---- light and dark: the page follows the computer until the button picks one; the pick stays in this browser
+const THEME_KEY = "domainPicker.theme";
+const rootEl = document.documentElement;
+const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+function themeNow() {
+  const t = rootEl.getAttribute("data-theme");
+  if (t === "light" || t === "dark") return t;
+  return darkQuery && darkQuery.matches ? "dark" : "light";
+}
+function paintThemeColor() {
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", themeNow() === "dark" ? "#131313" : "#ffffff");
+}
+$("#themeBtn").addEventListener("click", () => {
+  const next = themeNow() === "dark" ? "light" : "dark";   // always away from what is on screen
+  rootEl.setAttribute("data-theme", next);
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  paintThemeColor();
+});
+if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", paintThemeColor);
+paintThemeColor();
 </script>
 </body>
 </html>

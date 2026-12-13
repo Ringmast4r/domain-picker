@@ -132,11 +132,11 @@ flowchart LR
 
 | Layer | What it is here | Notes |
 |:--|:--|:--|
-| **Page** | One HTML5 file, [`index.html`](index.html), 57,625 bytes | Markup, styles, both lists and the script in one file. No framework, no bundler, no build step |
-| **Style** | Plain CSS in one `<style>` block | Black on white, square corners, the computer's own fonts (the system face; the system monospace for domains). Light theme only. One breakpoint at 760 px |
-| **Script** | Plain JavaScript, `"use strict"`, about 330 lines after the lists | No modules, no libraries. Rows are drawn as one HTML string per render; clicks and typing are handled on the table body |
+| **Page** | One HTML5 file, [`index.html`](index.html), 60,225 bytes | Markup, styles, both lists and the script in one file. No framework, no bundler, no build step |
+| **Style** | Plain CSS in one `<style>` block | Black on white, or light grey on a dark grey ground (`#131313`); square corners, the computer's own fonts (the system face; the system monospace for domains). The page follows the computer's light or dark setting until the half-circle button picks one, and the pick is kept. One breakpoint at 760 px |
+| **Script** | Plain JavaScript, `"use strict"`, about 350 lines after the lists | No modules, no libraries. Rows are drawn as one HTML string per render; clicks and typing are handled on the table body |
 | **Data in the page** | `TLDS` (422, by hand), `ROOT_TLDS` + `ROOT_META` (1,435, generated) | The generated block sits between `/* IANA-ROOT:BEGIN` and `/* IANA-ROOT:END */` and is not edited by hand |
-| **State** | The browser's `localStorage`, key `domainPicker.v1` | One sheet per name. From a `file://` page, Chrome keeps a separate store for each browser profile, which is why Export and Import exist |
+| **State** | The browser's `localStorage`, key `domainPicker.v1` | One sheet per name. From a `file://` page, Chrome keeps a separate store for each browser profile, which is why Export and Import exist. A light or dark pick is kept beside it, under `domainPicker.theme` |
 | **Files out** | CSV and JSON, built in the page and handed to the browser as a download | Root CSV: UTF-8 with a byte-order mark and two Unicode columns. Import reads a backup with `FileReader` and asks before replacing |
 | **Clipboard** | `navigator.clipboard.writeText` on a click on a domain | A small note at the bottom right says what was copied |
 | **Outside services** | None while the page is used | The check link is `https://porkbun.com/checkout/search?q=<domain>`, opened in a new tab on a click. While the pictures for this README were taken every request to another address was refused and counted: there were none |
@@ -152,7 +152,7 @@ flowchart LR
 | [`tools/readme/capture_screens.py`](tools/readme/capture_screens.py) | Opens the page with a made-up sheet, photographs it, films one session and saves the files the page's own buttons write |
 | [`tools/readme/data/`](tools/readme/data) | Those files, and the counts the page reported, as the tiles show them |
 
-**How it is built and checked.** There is nothing to build: the file that is edited is the file that is served. The root block is written by a generator that reads IANA's list and refuses to write unless every root TLD has its facts and every `xn--` name decodes to the Unicode form given for it. A headless test (Node, no browser) then runs the page through 123 checks: the registrar view, every kind filter, the CSV, the backup and import, copying, and moving sheets saved under an earlier storage key. All 123 passed on December 11, 2026. The generator and the test are kept with the author's other copies of the page and are not in this repository.
+**How it is built and checked.** There is nothing to build: the file that is edited is the file that is served. The root block is written by a generator that reads IANA's list and refuses to write unless every root TLD has its facts and every `xn--` name decodes to the Unicode form given for it. A headless test (Node, no browser) then runs the page through 133 checks: the registrar view, every kind filter, the CSV, the backup and import, copying, moving sheets saved under an earlier storage key, and the light and dark switch. All 133 passed on December 13, 2026. The generator and the test are kept with the author's other copies of the page and are not in this repository.
 
 <br>
 
@@ -173,7 +173,7 @@ flowchart LR
 }
 ```
 
-`s` is `a` (available), `t` (taken) or empty; `p` is the price exactly as typed. An ending with neither is not stored. The JSON backup is this same object. The page had another name once: sheets saved under its old key are moved to this one the first time the page opens.
+`s` is `a` (available), `t` (taken) or empty; `p` is the price exactly as typed. An ending with neither is not stored. The JSON backup is this same object. The page had another name once: sheets saved under its old key are moved to this one the first time the page opens. A light or dark pick is one word under its own key, `domainPicker.theme`, and is not part of the backup.
 
 **CSV, registrar list** (`domain-picker-<name>.csv`): `domain,tld,type,status,price`, one row for each of the 422 endings, type `gTLD`, `ccTLD` or `2LD`, status `available`, `taken` or empty.
 
